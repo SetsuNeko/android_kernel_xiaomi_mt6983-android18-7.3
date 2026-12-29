@@ -410,3 +410,17 @@ config AXIADO_MAILBOX
 	  If unsure, say N.
 
 endif
+
+if MAILBOX
+
+config MTK_TINYSYS_MBOX
+	tristate "MediaTek TINYSYS MBOX Mailbox Support"
+	help
+	  Say yes here to add support for the MediaTek TINYSYS mailbox driver.
+
+config MTK_SCMI_TIMEOUT_HOOK
+	bool "MediaTek SCMI Timeout Hook Support"
+	help
+	  Say yes here to add support for the MediaTek SCMI Timeout Hook.
+
+endif

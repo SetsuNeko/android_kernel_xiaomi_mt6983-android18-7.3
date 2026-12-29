@@ -25,7 +25,7 @@ endif
 
 subdir-ccflags-$(CONFIG_MICROTRUST_DEBUG) += -DDEBUG
 
-obj-m += isee.o
+obj-$(CONFIG_MICROTRUST_TEE_SUPPORT) += isee.o
 isee-y :=              tee/tee_core.o \
                        tee/capi_proxy.o \
                        tee/tee_client_api.o \
@@ -55,12 +55,13 @@ isee-y :=              tee/tee_core.o \
 
 isee-y +=              teei_fp/fp_func.o
 
-ifneq ($(filter "plato", $(CONFIG_BUILD_PRODUCT_NAME)),)
+TEEI_PRODUCT_NAME := $(subst ",,$(CONFIG_BUILD_PRODUCT_NAME))
+ifneq ($(filter plato, $(TEEI_PRODUCT_NAME)),)
 CDEFINES += -DPLATO_CPU_BOOST
 KBUILD_CPPFLAGS += $(CDEFINES)
 endif
 
-ifneq ($(filter "daumier" "matisse" "rubens", $(CONFIG_BUILD_PRODUCT_NAME)),)
+ifneq ($(filter daumier matisse rubens, $(TEEI_PRODUCT_NAME)),)
 CDEFINES += -DDAUMIER_SET_PRIORITY
 KBUILD_CPPFLAGS += $(CDEFINES)
 endif

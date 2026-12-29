@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: GPL-2.0
+
+config MTK_PLATFORM
+	string "MTK platform name"
+
+source "drivers/misc/mediatek/gki-compat/Kconfig"
+
+menu "Power, PMIC, Battery & Low Power"
+source "drivers/misc/mediatek/clkbuf/Kconfig"
+source "drivers/misc/mediatek/slbc/Kconfig"
+source "drivers/misc/mediatek/cm_mgr/Kconfig"
+source "drivers/misc/mediatek/mcupm/Kconfig"
+source "drivers/misc/mediatek/dvfsrc/Kconfig"
+source "drivers/misc/mediatek/dcm/Kconfig"
+source "drivers/misc/mediatek/qos/Kconfig"
+source "drivers/misc/mediatek/srclken_rc/Kconfig"
+source "drivers/misc/mediatek/lpm/Kconfig"
+source "drivers/misc/mediatek/ssc/Kconfig"
+source "drivers/misc/mediatek/swpm/Kconfig"
+source "drivers/misc/mediatek/power_throttling/Kconfig"
+source "drivers/misc/mediatek/pmic_protect/Kconfig"
+source "drivers/misc/mediatek/mdpm/Kconfig"
+source "drivers/misc/mediatek/pbm/Kconfig"
+source "drivers/misc/mediatek/pmsr/Kconfig"
+endmenu # Power
+
+menu "MultiMedia & Display"
+source "drivers/misc/mediatek/iommu/Kconfig"
+source "drivers/misc/mediatek/cmdq/Kconfig"
+source "drivers/misc/mediatek/mtk-interconnect/Kconfig"
+source "drivers/misc/mediatek/mmp/Kconfig"
+source "drivers/misc/mediatek/widevine_drm/Kconfig"
+source "drivers/misc/mediatek/mminfra/Kconfig"
+source "drivers/misc/mediatek/vmm_spm/Kconfig"
+source "drivers/misc/mediatek/vmm_dbg/Kconfig"
+endmenu # MultiMedia
+
+menu "Security"
+source "drivers/misc/mediatek/trusted_mem/Kconfig"
+source "drivers/misc/mediatek/geniezone/Kconfig"
+source "drivers/misc/mediatek/masp/Kconfig"
+endmenu # Security
+
+menu "Tinysys"
+source "drivers/misc/mediatek/sspm/Kconfig"
+source "drivers/misc/mediatek/tinysys_scmi/Kconfig"
+source "drivers/misc/mediatek/scp/Kconfig"
+source "drivers/misc/mediatek/vcp/Kconfig"
+endmenu # Tinysys
+
+menu "Debug, log, trace"
+source "drivers/misc/mediatek/sda/Kconfig"
+source "drivers/misc/mediatek/subpmic/Kconfig"
+endmenu # Debug
+
+menu "Memory & Peripherals"
+source "drivers/misc/mediatek/memory-amms/Kconfig"
+source "drivers/misc/mediatek/typec/Kconfig"
+source "drivers/misc/mediatek/extcon/Kconfig"
+source "drivers/misc/mediatek/usb_rndis/Kconfig"
+source "drivers/misc/mediatek/usb20/Kconfig"
+source "drivers/misc/mediatek/gate_ic/Kconfig"
+endmenu # Memory & Peripherals
+
+menu "Misc configs"
+config FPGA_EARLY_PORTING
+	bool "MTK FPGA EARLY PORTING"
+	help
+	  Used for FPGA early porting.
+endmenu # Misc

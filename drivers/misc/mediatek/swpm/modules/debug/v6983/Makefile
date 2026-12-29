@@ -1,7 +1,7 @@
 
 SWPM_MODULES_FOLDER=$(srctree)/drivers/misc/mediatek/swpm/modules/
 
-ifeq ($(CONFIG_MEDIATEK_CPUFREQ_DEBUG_LITE), m)
+ifneq ($(filter y m,$(CONFIG_MEDIATEK_CPUFREQ_DEBUG_LITE)),)
 ccflags-y += -I$(srctree)/drivers/misc/mediatek/cpufreq_lite
 endif
 
@@ -13,7 +13,7 @@ ifeq ($(CONFIG_MTK_TINYSYS_SSPM_V3),y)
 ccflags-y += -I$(srctree)/drivers/misc/mediatek/sspm/v3
 endif
 
-ifeq ($(CONFIG_MTK_QOS_FRAMEWORK),m)
+ifneq ($(filter y m,$(CONFIG_MTK_QOS_FRAMEWORK)),)
 ccflags-y += -I$(srctree)/drivers/misc/mediatek/qos
 endif
 
