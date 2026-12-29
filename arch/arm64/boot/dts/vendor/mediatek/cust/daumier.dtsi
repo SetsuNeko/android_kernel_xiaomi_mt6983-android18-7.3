@@ -1,0 +1,8 @@
+/*
+ * Placeholder cust.dtsi for Xiaomi 12 Pro Dimensity Edition (daumier / MT6983).
+ *
+ * Stock MTK builds generate <daumier/cust.dtsi> via MTK SP DrvGen (DCT) from
+ * project .dws files. Replace this placeholder with the decompiled DrvGen
+ * section (gpio_usage_mapping / SIM hot-plug / ADC / CLK_BUF / I2C) extracted
+ * from the stock daumier dtbo.img before final device bring-up.
+ */
