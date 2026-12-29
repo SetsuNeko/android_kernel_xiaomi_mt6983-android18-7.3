@@ -9,7 +9,7 @@
 
 #define IPI_NO_USE 0xFF
 
-struct vcp_ipi_desc mpool[VCP_NR_IPI - IPI_MPOOL - 1];
+struct vcp_ipi_desc vcp_mpool[VCP_NR_IPI - IPI_MPOOL - 1];
 struct vcp_ipi_wrapper vcp_ipi_legacy_id[1];
 
 
@@ -32,7 +32,7 @@ enum vcp_ipi_status vcp_ipi_unregistration(enum vcp_ipi_id id)
 
 	if (id > IPI_MPOOL) {
 		/* if ipi id belongs to mbox pool, remove handler only */
-		mpool[id - IPI_MPOOL - 1].handler = NULL;
+		vcp_mpool[id - IPI_MPOOL - 1].handler = NULL;
 		return VCP_IPI_DONE;
 	}
 
@@ -81,7 +81,7 @@ enum vcp_ipi_status vcp_ipi_send(enum vcp_ipi_id id, void *buf,
 		tmp_id = id;
 
 	if (is_vcp_ready(vcp_id) == 0) {
-		pr_notice("[VCP] %s: %s not ready\n", __func__, core_ids[vcp_id]);
+		pr_notice("[VCP] %s: %s not ready\n", __func__, vcp_core_ids[vcp_id]);
 		return VCP_IPI_NOT_READY;
 	}
 
@@ -128,7 +128,7 @@ enum vcp_ipi_status vcp_ipi_send(enum vcp_ipi_id id, void *buf,
 }
 EXPORT_SYMBOL_GPL(vcp_ipi_send);
 
-void mbox_setup_pin_table(unsigned int mbox)
+void vcp_mbox_setup_pin_table(unsigned int mbox)
 {
 	int i, last_ofs = 0, last_idx = 0, last_slot = 0, last_sz = 0;
 

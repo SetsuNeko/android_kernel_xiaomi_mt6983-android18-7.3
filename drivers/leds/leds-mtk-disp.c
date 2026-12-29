@@ -16,7 +16,10 @@
 #include <linux/of.h>
 
 extern int __attribute__ ((weak)) mtk_drm_gateic_set_backlight(unsigned int level, char func);
-extern int __attribute__ ((weak)) _gate_ic_backlight_set(unsigned int brightness);
+int __weak _gate_ic_backlight_set(unsigned int brightness)
+{
+	return 0;
+}
 
 #undef pr_fmt
 #define pr_fmt(fmt) KBUILD_MODNAME " %s(%d) :" fmt, __func__, __LINE__

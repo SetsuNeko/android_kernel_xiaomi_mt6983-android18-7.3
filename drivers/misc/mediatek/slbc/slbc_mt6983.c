@@ -106,7 +106,7 @@ static struct slbc_config p_config[] = {
 	SLBC_ENTRY(UID_DISP, 6, 0, 0, 0, 0x0, 0x030, 0),
 };
 
-u32 slbc_sram_read(u32 offset)
+static u32 mt6983_slbc_sram_read(u32 offset)
 {
 	if (!slbc_enable)
 		return 0;
@@ -122,7 +122,7 @@ u32 slbc_sram_read(u32 offset)
 	return readl(slbc->sram_vaddr + offset);
 }
 
-void slbc_sram_write(u32 offset, u32 val)
+static void mt6983_slbc_sram_write(u32 offset, u32 val)
 {
 	if (!slbc_enable)
 		return;
@@ -237,7 +237,7 @@ static int slbc_request_buffer(struct slbc_data *d)
 		slbc_set_sram_data(d);
 
 #if IS_ENABLED(CONFIG_MTK_SLBC_IPI)
-		buffer_ref = slbc_sram_read(SLBC_BUFFER_REF);
+		buffer_ref = mt6983_slbc_sram_read(SLBC_BUFFER_REF);
 #else
 		buffer_ref++;
 #endif /* CONFIG_MTK_SLBC_IPI */
@@ -291,7 +291,7 @@ static int slbc_request_acp(void *ptr)
 	return ret;
 }
 
-int slbc_request(struct slbc_data *d)
+static int mt6983_slbc_request(struct slbc_data *d)
 {
 	int ret = 0;
 	u64 begin, val;
@@ -317,7 +317,7 @@ int slbc_request(struct slbc_data *d)
 
 	if (!ret) {
 #if IS_ENABLED(CONFIG_MTK_SLBC_IPI)
-		slbc_ref = slbc_sram_read(SLBC_REF);
+		slbc_ref = mt6983_slbc_sram_read(SLBC_REF);
 #else
 		slbc_ref++;
 #endif /* CONFIG_MTK_SLBC_IPI */
@@ -358,7 +358,7 @@ static int slbc_release_buffer(struct slbc_data *d)
 		slbc_clr_sram_data(d);
 
 #if IS_ENABLED(CONFIG_MTK_SLBC_IPI)
-		buffer_ref = slbc_sram_read(SLBC_BUFFER_REF);
+		buffer_ref = mt6983_slbc_sram_read(SLBC_BUFFER_REF);
 #else
 		buffer_ref--;
 #endif /* CONFIG_MTK_SLBC_IPI */
@@ -407,7 +407,7 @@ static int slbc_release_acp(void *ptr)
 	return ret;
 }
 
-int slbc_release(struct slbc_data *d)
+static int mt6983_slbc_release(struct slbc_data *d)
 {
 	int ret = 0;
 	u64 begin, val;
@@ -431,7 +431,7 @@ int slbc_release(struct slbc_data *d)
 
 	if (!ret) {
 #if IS_ENABLED(CONFIG_MTK_SLBC_IPI)
-		slbc_ref = slbc_sram_read(SLBC_REF);
+		slbc_ref = mt6983_slbc_sram_read(SLBC_REF);
 #else
 		slbc_ref--;
 #endif /* CONFIG_MTK_SLBC_IPI */
@@ -470,7 +470,7 @@ static void slbc_mem_barrier(void)
 	smp_call_function(slbc_sync_mb, NULL, 1);
 }
 
-int slbc_power_on(struct slbc_data *d)
+static int mt6983_slbc_power_on(struct slbc_data *d)
 {
 	unsigned int uid;
 
@@ -493,7 +493,7 @@ int slbc_power_on(struct slbc_data *d)
 	return 0;
 }
 
-int slbc_power_off(struct slbc_data *d)
+static int mt6983_slbc_power_off(struct slbc_data *d)
 {
 	unsigned int uid;
 
@@ -516,7 +516,7 @@ int slbc_power_off(struct slbc_data *d)
 	return 0;
 }
 
-int slbc_secure_on(struct slbc_data *d)
+static int mt6983_slbc_secure_on(struct slbc_data *d)
 {
 	unsigned int uid;
 
@@ -538,7 +538,7 @@ int slbc_secure_on(struct slbc_data *d)
 	return 0;
 }
 
-int slbc_secure_off(struct slbc_data *d)
+static int mt6983_slbc_secure_off(struct slbc_data *d)
 {
 	unsigned int uid;
 
@@ -560,12 +560,12 @@ int slbc_secure_off(struct slbc_data *d)
 	return 0;
 }
 
-void slbc_update_mm_bw(unsigned int bw)
+static void mt6983_slbc_update_mm_bw(unsigned int bw)
 {
-	slbc_sram_write(SLBC_MM_EST_BW, bw);
+	mt6983_slbc_sram_write(SLBC_MM_EST_BW, bw);
 }
 
-void slbc_update_mic_num(unsigned int num)
+static void mt6983_slbc_update_mic_num(unsigned int num)
 {
 	int i;
 
@@ -626,32 +626,32 @@ static int dbg_slbc_proc_show(struct seq_file *m, void *v)
 	int sid;
 
 #if IS_ENABLED(CONFIG_MTK_SLBC_IPI)
-	slbc_uid_used = slbc_sram_read(SLBC_UID_USED);
-	slbc_sid_mask = slbc_sram_read(SLBC_SID_MASK);
-	slbc_sid_req_q = slbc_sram_read(SLBC_SID_REQ_Q);
-	slbc_sid_rel_q = slbc_sram_read(SLBC_SID_REL_Q);
-	slbc_slot_used = slbc_sram_read(SLBC_SLOT_USED);
-	slbc_force = slbc_sram_read(SLBC_FORCE);
-	buffer_ref = slbc_sram_read(SLBC_BUFFER_REF);
-	slbc_ref = slbc_sram_read(SLBC_REF);
-	slbc_sta = slbc_sram_read(SLBC_STA);
-	slbc_ack_c = slbc_sram_read(SLBC_ACK_C);
-	slbc_ack_g = slbc_sram_read(SLBC_ACK_G);
-	cpuqos_mode = slbc_sram_read(CPUQOS_MODE);
-	slbc_sram_con = slbc_sram_read(SLBC_SRAM_CON);
-	slbc_cache_used = slbc_sram_read(SLBC_CACHE_USED);
-	slbc_pmu_0 = slbc_sram_read(SLBC_PMU_0);
-	slbc_pmu_1 = slbc_sram_read(SLBC_PMU_1);
-	slbc_pmu_2 = slbc_sram_read(SLBC_PMU_2);
-	slbc_pmu_3 = slbc_sram_read(SLBC_PMU_3);
-	slbc_pmu_4 = slbc_sram_read(SLBC_PMU_4);
-	slbc_pmu_5 = slbc_sram_read(SLBC_PMU_5);
-	slbc_pmu_6 = slbc_sram_read(SLBC_PMU_6);
+	slbc_uid_used = mt6983_slbc_sram_read(SLBC_UID_USED);
+	slbc_sid_mask = mt6983_slbc_sram_read(SLBC_SID_MASK);
+	slbc_sid_req_q = mt6983_slbc_sram_read(SLBC_SID_REQ_Q);
+	slbc_sid_rel_q = mt6983_slbc_sram_read(SLBC_SID_REL_Q);
+	slbc_slot_used = mt6983_slbc_sram_read(SLBC_SLOT_USED);
+	slbc_force = mt6983_slbc_sram_read(SLBC_FORCE);
+	buffer_ref = mt6983_slbc_sram_read(SLBC_BUFFER_REF);
+	slbc_ref = mt6983_slbc_sram_read(SLBC_REF);
+	slbc_sta = mt6983_slbc_sram_read(SLBC_STA);
+	slbc_ack_c = mt6983_slbc_sram_read(SLBC_ACK_C);
+	slbc_ack_g = mt6983_slbc_sram_read(SLBC_ACK_G);
+	cpuqos_mode = mt6983_slbc_sram_read(CPUQOS_MODE);
+	slbc_sram_con = mt6983_slbc_sram_read(SLBC_SRAM_CON);
+	slbc_cache_used = mt6983_slbc_sram_read(SLBC_CACHE_USED);
+	slbc_pmu_0 = mt6983_slbc_sram_read(SLBC_PMU_0);
+	slbc_pmu_1 = mt6983_slbc_sram_read(SLBC_PMU_1);
+	slbc_pmu_2 = mt6983_slbc_sram_read(SLBC_PMU_2);
+	slbc_pmu_3 = mt6983_slbc_sram_read(SLBC_PMU_3);
+	slbc_pmu_4 = mt6983_slbc_sram_read(SLBC_PMU_4);
+	slbc_pmu_5 = mt6983_slbc_sram_read(SLBC_PMU_5);
+	slbc_pmu_6 = mt6983_slbc_sram_read(SLBC_PMU_6);
 
 	for (i = 0; i < UID_MAX; i++) {
 		sid = slbc_get_sid_by_uid(i);
 		if (sid != SID_NOT_FOUND)
-			uid_ref[i] = slbc_sram_read(SLBC_DEBUG_0 + sid * 4);
+			uid_ref[i] = mt6983_slbc_sram_read(SLBC_DEBUG_0 + sid * 4);
 	}
 #endif /* CONFIG_MTK_SLBC_IPI */
 
@@ -774,37 +774,37 @@ static ssize_t dbg_slbc_proc_write(struct file *file,
 		slbc_sspm_enable((int)!!val_1);
 	} else if (!strcmp(cmd, "slbc_uid_used")) {
 		slbc_uid_used = val_1;
-		slbc_sram_write(SLBC_UID_USED, slbc_uid_used);
+		mt6983_slbc_sram_write(SLBC_UID_USED, slbc_uid_used);
 	} else if (!strcmp(cmd, "slbc_sid_mask")) {
 		slbc_sid_mask = val_1;
-		slbc_sram_write(SLBC_SID_MASK, slbc_sid_mask);
+		mt6983_slbc_sram_write(SLBC_SID_MASK, slbc_sid_mask);
 	} else if (!strcmp(cmd, "slbc_sid_req_q")) {
 		slbc_sid_req_q = val_1;
-		slbc_sram_write(SLBC_SID_REQ_Q, slbc_sid_req_q);
+		mt6983_slbc_sram_write(SLBC_SID_REQ_Q, slbc_sid_req_q);
 	} else if (!strcmp(cmd, "slbc_sid_rel_q")) {
 		slbc_sid_rel_q = val_1;
-		slbc_sram_write(SLBC_SID_REL_Q, slbc_sid_rel_q);
+		mt6983_slbc_sram_write(SLBC_SID_REL_Q, slbc_sid_rel_q);
 	} else if (!strcmp(cmd, "slbc_slot_used")) {
 		slbc_slot_used = val_1;
-		slbc_sram_write(SLBC_SLOT_USED, slbc_slot_used);
+		mt6983_slbc_sram_write(SLBC_SLOT_USED, slbc_slot_used);
 	} else if (!strcmp(cmd, "test_acp_request")) {
 		test_d.uid = UID_TEST_ACP;
 		test_d.type  = TP_ACP;
 		test_d.flag = val_1;
-		ret = slbc_request(&test_d);
+		ret = mt6983_slbc_request(&test_d);
 	} else if (!strcmp(cmd, "test_acp_release")) {
 		test_d.uid = UID_TEST_ACP;
 		test_d.type  = TP_ACP;
 		test_d.flag = val_1;
-		ret = slbc_release(&test_d);
+		ret = mt6983_slbc_release(&test_d);
 	} else if (!strcmp(cmd, "test_slb_request")) {
 		test_d.uid = val_1;
 		test_d.type  = TP_BUFFER;
-		ret = slbc_request(&test_d);
+		ret = mt6983_slbc_request(&test_d);
 	} else if (!strcmp(cmd, "test_slb_release")) {
 		test_d.uid = val_1;
 		test_d.type  = TP_BUFFER;
-		ret = slbc_release(&test_d);
+		ret = mt6983_slbc_release(&test_d);
 	} else if (!strcmp(cmd, "slbc_force")) {
 		slbc_force = val_1;
 		slbc_force_cmd(slbc_force);
@@ -873,16 +873,16 @@ static int slbc_create_debug_fs(void)
 }
 
 static struct slbc_common_ops common_ops = {
-	.slbc_request = slbc_request,
-	.slbc_release = slbc_release,
-	.slbc_power_on = slbc_power_on,
-	.slbc_power_off = slbc_power_off,
-	.slbc_secure_on = slbc_secure_on,
-	.slbc_secure_off = slbc_secure_off,
-	.slbc_sram_read = slbc_sram_read,
-	.slbc_sram_write = slbc_sram_write,
-	.slbc_update_mm_bw = slbc_update_mm_bw,
-	.slbc_update_mic_num = slbc_update_mic_num,
+	.slbc_request = mt6983_slbc_request,
+	.slbc_release = mt6983_slbc_release,
+	.slbc_power_on = mt6983_slbc_power_on,
+	.slbc_power_off = mt6983_slbc_power_off,
+	.slbc_secure_on = mt6983_slbc_secure_on,
+	.slbc_secure_off = mt6983_slbc_secure_off,
+	.slbc_sram_read = mt6983_slbc_sram_read,
+	.slbc_sram_write = mt6983_slbc_sram_write,
+	.slbc_update_mm_bw = mt6983_slbc_update_mm_bw,
+	.slbc_update_mic_num = mt6983_slbc_update_mic_num,
 };
 
 static struct slbc_ipi_ops ipi_ops = {

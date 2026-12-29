@@ -4,7 +4,7 @@
  */
 
 #ifdef CONFIG_LEDS_MTK_PWM
-#include <leds-mtk-pwm.h>
+#include <leds-mtk.h>
 #define CONFIG_LEDS_BRIGHTNESS_CHANGED
 #elif defined(CONFIG_LEDS_MTK_I2C)
 #include <leds-mtk-i2c.h>

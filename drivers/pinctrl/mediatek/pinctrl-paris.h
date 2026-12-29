@@ -57,7 +57,6 @@
 			__VA_ARGS__, { } },		\
 	}
 
-#define EINT_NO_GPIO	0xff
 #define MTK_PIN_EINT(_number, _eint) {			\
 		.number = _number,			\
 		.name = "GPIO"#_number,			\

@@ -36,7 +36,7 @@ DECLARE_EVENT_CLASS(mtk_pm_qos_request,
 		   __entry->owner)
 );
 
-DEFINE_EVENT(mtk_pm_qos_request, mtk_pm_qos_update_request,
+DEFINE_EVENT(mtk_pm_qos_request, mtk_vmm_pm_qos_update_request,
 
 	TP_PROTO(int mtk_pm_qos_class, s32 value, const char *owner),
 

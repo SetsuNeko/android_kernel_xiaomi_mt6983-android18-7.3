@@ -278,7 +278,7 @@ subdir-ccflags-y += $(ccflags-y)
 # composite object, so the parts are listed directly instead of going through
 # an intermediate mali_kbase.o (same shape as the r49 glue under gpu_mali/).
 obj-$(CONFIG_MALI_MIDGARD) += mali_kbase_$(MTK_PLATFORM).o
-mali_kbase_$(MTK_PLATFORM)-y += $(mali_kbase-y)
+# mali_kbase_$(MTK_PLATFORM)-y assigned at bottom after all Kbuild includes
 
 ifeq ($(CONFIG_MTK_TRUSTED_MEMORY_SUBSYSTEM), y)
     include $(srctree)/drivers/misc/mediatek/trusted_mem/Makefile.include
@@ -319,6 +319,15 @@ mali_kbase-y += \
     mali_kbase_trace_gpu_mem.o
 
 mali_kbase-$(CONFIG_MALI_CINSTR_GWT) += mali_kbase_gwt.o
+
+mali_kbase-$(CONFIG_DEBUG_FS) += \
+    mali_kbase_as_fault_debugfs.o \
+    mali_kbase_debugfs_helper.o \
+    mali_kbase_dvfs_debugfs.o \
+    mali_kbase_gpu_memory_debugfs.o \
+    mali_kbase_mem_pool_debugfs.o \
+    mali_kbase_mem_profile_debugfs.o \
+    mali_kbase_regs_history_debugfs.o
 
 mali_kbase-$(CONFIG_SYNC) += \
     mali_kbase_sync_android.o \
@@ -388,3 +397,5 @@ else
 # out-of-tree
     include $(INCLUDE_SUBDIR)
 endif
+
+mali_kbase_$(MTK_PLATFORM)-y := $(mali_kbase-y)

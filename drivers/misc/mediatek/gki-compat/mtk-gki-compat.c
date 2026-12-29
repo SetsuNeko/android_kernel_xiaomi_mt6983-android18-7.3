@@ -46,6 +46,7 @@ void __user *compat_alloc_user_space(unsigned long len)
 }
 EXPORT_SYMBOL_GPL(compat_alloc_user_space);
 
+#ifdef MODULE
 void dcache_clean_poc(unsigned long start, unsigned long end)
 {
 	u64 ctr = read_sysreg(ctr_el0);
@@ -95,6 +96,69 @@ struct kernfs_node *kernfs_get_parent(struct kernfs_node *kn)
 	return parent;
 }
 EXPORT_SYMBOL_GPL(kernfs_get_parent);
+
+#endif /* MODULE */
+
+
+#include <linux/notifier.h>
+#include <linux/platform_device.h>
+#include <linux/remoteproc/mtk_ccu.h>
+
+/*
+ * Weak stubs for Phase-2 optional MediaTek subsystems (Modem CCCI, Camera CCU,
+ * AudioDSP) that are intentionally omitted during Phase-1 bring-up. Once those
+ * drivers are ported and linked in, their strong symbols automatically override
+ * these stubs.
+ */
+int __weak exec_ccci_kern_func_by_md_id(int md_id, unsigned int id, char *buf,
+					unsigned int length)
+{
+	return -ENODEV;
+}
+EXPORT_SYMBOL_GPL(exec_ccci_kern_func_by_md_id);
+
+int __weak register_3way_semaphore_notifier(struct notifier_block *nb)
+{
+	return 0;
+}
+EXPORT_SYMBOL_GPL(register_3way_semaphore_notifier);
+
+int __weak unregister_3way_semaphore_notifier(struct notifier_block *nb)
+{
+	return 0;
+}
+EXPORT_SYMBOL_GPL(unregister_3way_semaphore_notifier);
+
+bool __weak is_adsp_feature_in_active(void)
+{
+	return false;
+}
+EXPORT_SYMBOL_GPL(is_adsp_feature_in_active);
+
+int __weak mtk_ccu_rproc_ipc_send(struct platform_device *pdev,
+				  enum mtk_ccu_feature_type feature,
+				  uint32_t msg_id, void *buf, uint32_t len)
+{
+	return -ENODEV;
+}
+EXPORT_SYMBOL_GPL(mtk_ccu_rproc_ipc_send);
+
+int __weak mtk_ccu_ipc_register(struct platform_device *pdev,
+				enum mtk_ccu_to_ap_msg_id msg_id,
+				mtk_ccu_ipc_handle_t handle, void *priv)
+{
+	return -ENODEV;
+}
+EXPORT_SYMBOL_GPL(mtk_ccu_ipc_register);
+
+int __weak mtk_ccu_rproc_get_inforeg(struct platform_device *pdev,
+				     uint32_t regno, uint32_t *data)
+{
+	if (data)
+		*data = 0;
+	return -ENODEV;
+}
+EXPORT_SYMBOL_GPL(mtk_ccu_rproc_get_inforeg);
 
 MODULE_DESCRIPTION("MediaTek GKI compatibility shim");
 MODULE_LICENSE("GPL");

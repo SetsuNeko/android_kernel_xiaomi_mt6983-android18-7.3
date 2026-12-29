@@ -29,7 +29,7 @@ int g_max_core_num;
 int g_avail_mask_num;
 int g_virtual_opp_num;
 
-struct gpufreq_core_mask_info *g_core_mask_table;
+static struct gpufreq_core_mask_info *g_core_mask_table;
 struct gpufreq_core_mask_info *g_avail_mask_table;
 
 /* Function Pointer hooked by DDK to scale cores */

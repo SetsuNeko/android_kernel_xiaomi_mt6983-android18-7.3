@@ -246,7 +246,7 @@ static int regulator_trace_consumers(struct regulator_dev *rdev)
 		voltage = &regulator->voltage[PM_SUSPEND_ON];
 		devname = regulator->dev ?
 				dev_name(regulator->dev) : "deviceless";
-		trace_mtk_pm_qos_update_request(PM_QOS_VMM_ID,
+		trace_mtk_vmm_pm_qos_update_request(PM_QOS_VMM_ID,
 				voltage->min_uV, devname);
 	}
 
