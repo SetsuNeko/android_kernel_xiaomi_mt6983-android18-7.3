@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: GPL-2.0-only
+
+config TARGET_PRODUCT_DAUMIER
+	bool "Xiaomi 12 Pro Dimensity Edition (daumier / L2M)"
+	default n
+	help
+	  Target product configuration for Xiaomi 12 Pro Dimensity Edition (daumier).
+
+config BUILD_PRODUCT_NAME
+	string "Xiaomi Build Product Name"
+	default ""
+	help
+	  Product name string passed to Xiaomi vendor drivers (e.g. "daumier").
