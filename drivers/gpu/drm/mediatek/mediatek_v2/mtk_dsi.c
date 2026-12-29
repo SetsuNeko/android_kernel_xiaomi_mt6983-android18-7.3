@@ -521,6 +521,11 @@ static inline struct mtk_dsi *connector_to_dsi(struct drm_connector *c)
 	return container_of(c, struct mtk_dsi, conn);
 }
 
+static inline struct lcm *panel_to_lcm(struct drm_panel *panel)
+{
+	return container_of(panel, struct lcm, panel);
+}
+
 static inline struct mtk_dsi *host_to_dsi(struct mipi_dsi_host *h)
 {
 	return container_of(h, struct mtk_dsi, host);

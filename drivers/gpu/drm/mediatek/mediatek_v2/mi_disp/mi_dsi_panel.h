@@ -134,6 +134,9 @@ struct lcm {
 };
 
 struct mi_dsi_panel_cfg {
+	int fod_low_brightness_lux_threshold;
+	int fod_low_brightness_clone_threshold;
+	bool fod_low_brightness_allow;
 	struct mtk_dsi *dsi;
 
 	/* xiaomi panel id */

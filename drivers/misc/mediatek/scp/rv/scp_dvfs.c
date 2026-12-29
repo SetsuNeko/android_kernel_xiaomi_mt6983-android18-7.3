@@ -61,9 +61,8 @@
 #define DRV_SetReg32(addr, val) DRV_WriteReg32(addr, DRV_Reg32(addr) | (val))
 #define DRV_ClrReg32(addr, val) DRV_WriteReg32(addr, DRV_Reg32(addr) & ~(val))
 
-#if IS_ENABLED(CONFIG_MFD_MT6397)
+#include <linux/mfd/mt6397/core.h>
 #define pmic_main_chip			mt6397_chip
-#endif
 
 #define PMIC_PHANDLE_NAME		"pmic"
 #define GPIO_PHANDLE_NAME		"gpio-base"

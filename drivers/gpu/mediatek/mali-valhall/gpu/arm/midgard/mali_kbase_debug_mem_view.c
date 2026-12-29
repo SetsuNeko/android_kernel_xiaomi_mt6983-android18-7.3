@@ -204,7 +204,7 @@ static int debug_mem_open(struct inode *i, struct file *file)
 	struct debug_mem_data *mem_data;
 	int ret;
 
-	if (get_file_rcu(kctx->filp) == 0)
+	if (!get_file_active(&kctx->filp))
 		return -ENOENT;
 
 	ret = seq_open(file, &ops);

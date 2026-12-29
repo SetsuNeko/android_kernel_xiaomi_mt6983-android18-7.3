@@ -49,6 +49,21 @@
 			__VA_ARGS__, { } },				\
 	}
 
+#define MTK_PIN_NODRV(_number, _name, _eint, ...) {	\
+		.number = _number,			\
+		.name = _name,				\
+		.eint = _eint,				\
+		.funcs = (struct mtk_func_desc[]){	\
+			__VA_ARGS__, { } },		\
+	}
+
+#define EINT_NO_GPIO	0xff
+#define MTK_PIN_EINT(_number, _eint) {			\
+		.number = _number,			\
+		.name = "GPIO"#_number,			\
+		.eint = MTK_EINT_FUNCTION(EINT_NO_GPIO, _eint),	\
+	}
+
 #define MTK_EINT_PIN(_number, _instance, _index, _debounce) {	\
 		.number = _number,				\
 		.instance = _instance,				\
@@ -63,6 +78,10 @@
 	}
 
 int mtk_paris_pinctrl_probe(struct platform_device *pdev);
+int mt63xx_pinctrl_probe(struct platform_device *pdev,
+			 const struct mtk_pin_soc *soc);
+int mt63xx_hw_set_value(struct mtk_pinctrl *hw, unsigned int pin,
+			int field, int value);
 
 ssize_t mtk_pctrl_show_one_pin(struct mtk_pinctrl *hw,
 	unsigned int gpio, char *buf, unsigned int bufLen);

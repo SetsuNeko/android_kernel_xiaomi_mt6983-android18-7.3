@@ -4750,7 +4750,7 @@ static const struct drm_panel_funcs lcm_drm_funcs = {
 	.get_modes = lcm_get_modes,
 };
 
-static void panel_config_init()
+static void panel_config_init(void)
 {
 	int i;
 	for (i = 0; i < MODE_FPS_NUM / 2; i++) {

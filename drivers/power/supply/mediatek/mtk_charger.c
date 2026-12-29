@@ -65,6 +65,7 @@
 #include <linux/hrtimer.h>
 
 #include "mtk_charger.h"
+static void usbpd_mi_vdm_received_cb(struct mtk_charger *pinfo, struct tcp_ny_uvdm uvdm);
 #include "mtk_battery.h"
 #include "bq28z610.h"
 #include "pmic_voter.h"

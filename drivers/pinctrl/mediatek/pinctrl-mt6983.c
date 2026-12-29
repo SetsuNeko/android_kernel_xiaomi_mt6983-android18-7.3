@@ -1480,33 +1480,6 @@ static const unsigned int mt6983_pull_type[] = {
 	1 /* 230 */, 1 /* 231 */, 1 /* 232 */, 1 /* 233 */,
 };
 
-static const struct mtk_eh_pin_pinmux mt6983_eh_pin_pinmux_list[] = {
-	/* pin number, pinmux number */
-	{70, 3},
-	{71, 3},
-	{72, 3},
-	{73, 3},
-	{78, 1},
-	{79, 1},
-	{80, 1},
-	{81, 1},
-	{82, 1},
-	{83, 1},
-	{173, 1},
-	{174, 1},
-	{175, 1},
-	{176, 1},
-	{177, 1},
-	{178, 1},
-	{179, 1},
-	{180, 1},
-	{181, 1},
-	{182, 1},
-	{183, 1},
-	{184, 1},
-	{185, 1},
-	{186, 1},
-};
 
 static const struct mtk_pin_reg_calc mt6983_reg_cals[PINCTRL_PIN_REG_MAX] = {
 	[PINCTRL_PIN_REG_MODE] = MTK_RANGE(mt6983_pin_mode_range),
@@ -1526,6 +1499,18 @@ static const struct mtk_pin_reg_calc mt6983_reg_cals[PINCTRL_PIN_REG_MAX] = {
 	[PINCTRL_PIN_REG_RSEL] = MTK_RANGE(mt6983_pin_rsel_range),
 };
 
+static const struct mtk_eint_hw mt6983_eint_hw = {
+	.port_mask = 0xf,
+	.ports     = 5,
+	.ap_num    = 245,
+	.db_cnt    = 32,
+	.db_time   = debounce_time_mt6878,
+};
+
+static struct mtk_eint_pin mt6983_eint_pin[] = {
+#include "mt6983-eint-pin.inc"
+};
+
 static const struct mtk_pin_soc mt6983_data = {
 	.reg_cal = mt6983_reg_cals,
 	.pins = mtk_pins_mt6983,
@@ -1536,31 +1521,28 @@ static const struct mtk_pin_soc mt6983_data = {
 	.capability_flags = FLAG_RACE_FREE_ACCESS
 				| FLAG_DRIVE_SET_RAW,
 	.pull_type = mt6983_pull_type,
-	.eh_pin_pinmux = mt6983_eh_pin_pinmux_list,
-	.neh_pins = ARRAY_SIZE(mt6983_eh_pin_pinmux_list),
+	.eint_hw = &mt6983_eint_hw,
+	.eint_pin = mt6983_eint_pin,
 	.bias_set_combo = mtk_pinconf_bias_set_combo,
 	.bias_get_combo = mtk_pinconf_bias_get_combo,
-	.adv_drive_get = mtk_pinconf_adv_drive_get,
-	.adv_drive_set = mtk_pinconf_adv_drive_set,
+	.drive_set = mtk_pinconf_drive_set_rev1,
+	.drive_get = mtk_pinconf_drive_get_rev1,
+	.adv_drive_set = mtk_pinconf_adv_drive_set_raw,
+	.adv_drive_get = mtk_pinconf_adv_drive_get_raw,
 };
 
 static const struct of_device_id mt6983_pinctrl_of_match[] = {
-	{ .compatible = "mediatek,mt6983-pinctrl", },
+	{ .compatible = "mediatek,mt6983-pinctrl", .data = &mt6983_data },
 	{ }
 };
-
-static int mt6983_pinctrl_probe(struct platform_device *pdev)
-{
-	return mtk_paris_pinctrl_probe(pdev, &mt6983_data);
-}
 
 static struct platform_driver mt6983_pinctrl_driver = {
 	.driver = {
 		.name = "mt6983-pinctrl",
 		.of_match_table = mt6983_pinctrl_of_match,
-		.pm = &mtk_paris_pinctrl_pm_ops,
+		.pm = pm_sleep_ptr(&mtk_paris_pinctrl_pm_ops),
 	},
-	.probe = mt6983_pinctrl_probe,
+	.probe = mtk_paris_pinctrl_probe,
 };
 
 static int __init mt6983_pinctrl_init(void)

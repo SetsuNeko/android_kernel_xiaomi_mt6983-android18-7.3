@@ -138,7 +138,7 @@ endif
 # This is to prevent any build issue due to wrong path.
 # src:=$(if $(patsubst /%,,$(src)),$(src),$(src))
 
-KO_CODE_PATH := $(if $(filter /%,$(src)),,$(srctree)/)$(src)
+KO_CODE_PATH := $(src)
 
 #
 # Prevent misuse when Kernel configurations are not present by default
