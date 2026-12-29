@@ -63,7 +63,7 @@ config MTK_BOARD_THERMAL
 config MTK_PMIC_THERMAL
 	tristate "PMIC thermal sensor driver for Mediatek SoCs"
 	depends on MT635X_EFUSE
-	depends on MEDIATEK_MT635X_AUXADC
+	depends on MEDIATEK_MT635X_AUXADC || MEDIATEK_SPMI_PMIC_ADC
 	help
 	  Enable this option if you want to get PMIC temperature
 	  for Mediatek platforms.
