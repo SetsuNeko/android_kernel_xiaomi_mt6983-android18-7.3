@@ -36,7 +36,8 @@
 | **USB / ADB / 充电 / 温控 / Android 核心** | `mtu3` (Dual-Role)、`phy-mtk-xsphy`、`mt6375` TCPC/Charger/Gauge、`bq28z610`、`sc8561`、`xmusb350`、`pd_cp_manager`、`qc_cp_manager`、`mtk-kpd`、`mtk-pmic-keys`、`lvts_thermal`、`mi_thermal_interface`、**`ZRAM` / `ZSMALLOC` / `INCREMENTAL_FS` / `TCP_CONG_BBR`** | 覆盖 USB ADB、Type-C PD/QC 快充、基础温控保护；将 Built-in 模式下原本为 `=m` 的 Android 必需组件（ZRAM、incfs、BBR）提升为内置 `=y` |
 
 > [!NOTE]
-> Phase 1 暂未引入的 Phase 2 外设（Modem CCCI、Camera CCU、AudioDSP）的 7 个跨模块调用点已在 `drivers/misc/mediatek/gki-compat/mtk-gki-compat.c` 中以 `__weak` 弱符号桩承接，后续合入真实驱动后会自动覆盖，无需额外改动。
+> - Phase 1 暂未引入的 Phase 2 外设（Modem CCCI、Camera CCU、AudioDSP）的 7 个跨模块调用点已在 `drivers/misc/mediatek/gki-compat/mtk-gki-compat.c` 中以 `__weak` 弱符号桩承接，后续合入真实驱动后会自动覆盖，无需额外改动。
+> - **Phase 1 首刷安全护栏**：已补齐 `mt6363.dtsi` 的 `mediatek,mt6363-regulator-mt6895` 绑定与 `mt6983.dts` `mediatek,ufs-disable-mcq`；内置 `CONFIG_CMDLINE` 移除 `arm64.no32bit_el0`/`kvm-arm.mode=protected` 并追加 `clk_ignore_unused pd_ignore_unused`；`mtk-scpsys` 暂保 `disp0`/`disp1`/`mm_infra`/`mdp0`/`mdp1`/`mfg0_dormant`/`mfg1`；同时启用 `CFI_PERMISSIVE=y`、关闭 `UBSAN_TRAP`/`PANIC_ON_OOPS` 并将 `devapc` 硬 `BUG_ON` 降级为 `WARN_ON`，确保任何早期非致命告警只记入 `dmesg` 不阻断 ADB（稳定后可随时恢复严格 trap）。
 
 ---
 

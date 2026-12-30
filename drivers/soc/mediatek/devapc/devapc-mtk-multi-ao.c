@@ -901,7 +901,8 @@ static void devapc_extra_handler(int slave_type, const char *vio_master,
 	/* Severity level */
 	if (dbg_stat->enable_KE && (ret_cb != DEVAPC_NOT_KE)) {
 		pr_info(PFX "Device APC Violation Issue/%s", dispatch_key);
-		BUG_ON(id != INFRA_SUBSYS_CONN);
+		/* Phase-1 bring-up: warn instead of hard panic so ADB/dmesg stays alive */
+		WARN_ON(id != INFRA_SUBSYS_CONN);
 
 	} else if (dbg_stat->enable_AEE) {
 		/* call mtk aee_kernel_exception */
@@ -1122,7 +1123,8 @@ static irqreturn_t devapc_violation_irq(int irq_number, void *dev_id)
 	/* It's an abnormal status */
 	pr_info(PFX "WARNING: Abnormal Status\n");
 	print_vio_mask_sta(false);
-	BUG_ON(1);
+	/* Phase-1 bring-up: warn instead of hard panic so ADB/dmesg stays alive */
+	WARN_ON(1);
 
 	spin_unlock_irqrestore(&devapc_lock, flags);
 	return IRQ_HANDLED;

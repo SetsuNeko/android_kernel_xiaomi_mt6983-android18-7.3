@@ -107,7 +107,15 @@ static bool scpsys_init_flag;
  * audio, conn, ufs0_shutdown) stay on by themselves and need no entry here.
  */
 static const char * const scpsys_keep_on[] = {
+	"mfg0_dormant",
 	"mfg1",
+	/* Phase-1 built-in bring-up: prevent genpd_power_off_unused() from
+	 * shutting down LK's live display/MDP/MM_INFRA pipeline before DRM binds. */
+	"mm_infra",
+	"disp0",
+	"disp1",
+	"mdp0",
+	"mdp1",
 };
 
 static bool scpsys_domain_keep_on(const char *name)

@@ -5,7 +5,8 @@
  */
 
 &disable_unused {
-	status = "okay";
+	/* Keep bootloader-enabled display/bus clocks running until Phase-1 drivers bind */
+	status = "disabled";
 
 	disable-unused-clk-topckgen {
 		compatible = "mediatek,clk-disable-unused";

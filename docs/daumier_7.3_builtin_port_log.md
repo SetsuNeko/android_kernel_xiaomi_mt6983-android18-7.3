@@ -16,11 +16,11 @@
 
 | 产物文件 | 大小 | 类型 / 说明 |
 | :--- | ---: | :--- |
-| `out/arch/arm64/boot/Image` | 45 MB | ARM64 4K 页未压缩启动镜像（推荐优先刷入 `boot.img`） |
+| `out/arch/arm64/boot/Image` | 46 MB | ARM64 4K 页未压缩启动镜像（推荐优先刷入 `boot.img`） |
 | `out/arch/arm64/boot/Image.gz` | 18 MB | ARM64 4K 页 Gzip 压缩启动镜像（备用） |
-| `out/vmlinux` | 254 MB | ELF 64-bit ARM64 PIE 静态链接镜像（含 `debug_info`，**251,627** 个已定义符号） |
-| `out/arch/arm64/boot/dts/vendor/mediatek/mt6983.dtb` | 328 KB | MT6983 SoC 基础设备树（含 `-@` 与 744 个 `/__symbols__`，供 LK 直接叠加原厂 `dtbo.img`，刷入 `vendor_boot.img`） |
-| `ksu-7.3/out/android18-7.3_kernelsu.ko` | 398 KB | KernelSU v3.3.2+ (`KSU_VERSION=32787`) 外部 LKM，官方 `check_symbol` 校验 100% 通过、0 字节 `__versions` |
+| `out/vmlinux` | 255 MB | ELF 64-bit ARM64 PIE 静态链接镜像（含 `debug_info`，**251,823** 个已定义符号） |
+| `out/arch/arm64/boot/dts/vendor/mediatek/mt6983.dtb` | 328 KB | MT6983 SoC 基础设备树（含 `-@` 与完整 `/__symbols__`，供 LK 直接叠加原厂 `dtbo.img`，刷入 `vendor_boot.img`） |
+| `ksu-7.3/out/android18-7.3_kernelsu.ko` | 403 KB | KernelSU v3.3.2+ (`KSU_VERSION=32787`) 外部 LKM，官方 `check_symbol` 校验 100% 通过、0 字节 `__versions` |
 
 ---
 
@@ -111,8 +111,11 @@
 2. **MT6319 副 PMIC 供电轨（`CONFIG_REGULATOR_MT6315=y`）**：将上游原版 `mt6315-regulator.c` 替换为 MTK vendor 版 [mt6315-regulator.c](../drivers/regulator/mt6315-regulator.c) + [mtk-extbuck-debug.c](../drivers/regulator/mtk-extbuck-debug.c) + [mt6315-regulator.h](../include/linux/regulator/mt6315-regulator.h)，补齐 `mt6319_6`/`mt6319_7`（供 VMM 调压与大核集群供电）。
 3. **Android Built-in 必需组件提升为 `=y`**：将 `gki_defconfig` 默认为 `=m` 的 `CONFIG_ZRAM`、`CONFIG_ZSMALLOC`、`CONFIG_INCREMENTAL_FS`、`CONFIG_TCP_CONG_BBR` 提升为 `=y`，保障首轮启动 `/dev/block/zram0` 与 `incfs` 开箱可用。
 4. **TOPRGU `reboot-mode` 与调试日志**：开启 `CONFIG_SYSCON_REBOOT_MODE=y`（保障 `adb reboot bootloader/recovery` 正确写 TOPRGU 标志）、`CONFIG_MTK_DBGTOP=y`、`CONFIG_MTK_GZ_LOG=y`。
-5. **MT6983 SCPSYS 域命名对齐**：在 [mtk-scpsys.c](../drivers/soc/mediatek/mtk-scpsys.c#L134-L139) 的 `scpsys_release_on[]` 中补齐 MT6983 的 `"vdec0"` / `"vdec1"` 电源域名。
-6. **UBSAN Trap 零雷区确认**：在 `CONFIG_UBSAN_BOUNDS=y` + `CONFIG_UBSAN_TRAP=y` 下完成全部 Phase-1 驱动的 `[0];` 柔性数组扫描，确认 0 处残留越界陷阱。
+5. **MT6983 SCPSYS 域命名对齐与 LK 显示域防提前断电**：在 [mtk-scpsys.c](../drivers/soc/mediatek/mtk-scpsys.c#L109-L147) 中将 MT6983 的 `"vdec0"` / `"vdec1"` 加入 `scpsys_release_on[]`，并将 `"mfg0_dormant"`、`"mfg1"`、`"mm_infra"`、`"disp0"`、`"disp1"`、`"mdp0"`、`"mdp1"` 加入 Phase-1 内置启动 `scpsys_keep_on[]`，防止 Built-in 模式 `late_initcall_sync` 抢在 DRM 绑定前切断 LK 正在扫屏的电源域。
+6. **MT6363 MFD 调压器绑定与 `disable_unused` 禁用（重大首刷救命修复）**：在 [mt6363.dtsi](../arch/arm64/boot/dts/vendor/mediatek/mt6363.dtsi#L122-L125) 的 `regulators` 节点补齐 `compatible = "mediatek,mt6363-regulator-mt6895";`（否则 `mtk-spmi-pmic` 无法绑定 MT6363 调压器、UFS `vcc/vccq` 永久 `-EPROBE_DEFER`），核实 `mt6983.dts` 已含 `mediatek,ufs-disable-mcq;`，并将 [mt6983-disable-unused.dtsi](../arch/arm64/boot/dts/vendor/mediatek/mt6983-disable-unused.dtsi#L7-L9) 置为 `status = "disabled"`（全部落在 `mt6983.dtb`，不碰 `dtbo.img`）。
+7. **Built-in 首刷免静默崩溃安全护栏**：
+   - 在 [daumier_builtin.config](../arch/arm64/configs/vendor/daumier_builtin.config#L370-L382) 覆盖 `gki_defconfig` 的 `CONFIG_CMDLINE`：移除会拦截 32 位用户态/HAL 的 `arm64.no32bit_el0` 与不适用的 `kvm-arm.mode=protected`，追加 **`clk_ignore_unused pd_ignore_unused`** 防止内核 `late_initcall_sync` 提前关停 LK 时钟/电源域。
+   - 关闭 `CONFIG_UBSAN_TRAP`（保留 `CONFIG_UBSAN_BOUNDS=y` 打印完整调用栈但不直接 trap 死机）、开启 `CONFIG_CFI_PERMISSIVE=y`（kCFI 仅记日志不直接 panic）、关闭 `CONFIG_PANIC_ON_OOPS`，并将 [devapc-mtk-multi-ao.c](../drivers/soc/mediatek/devapc/devapc-mtk-multi-ao.c#L904-L1127) 两处硬 `BUG_ON` 降级为 `WARN_ON`，最大化首刷保底出 ADB 与完整 `dmesg` 的成功率（Phase-1 稳定后可一键恢复严格 trap）。
 
 ---
 
