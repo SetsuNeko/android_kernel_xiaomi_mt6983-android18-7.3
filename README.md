@@ -118,6 +118,7 @@ adb shell "dmesg | grep -iE 'fts|xiaomi-touch|teei|isee|geniezone|trusted_mem'"
 - **双参考库深度比对与移植工程手册**：[`docs/daumier_vs_xaga_android18_7.3_porting_guide.md`](docs/daumier_vs_xaga_android18_7.3_porting_guide.md)（`daumier-s-oss` vs `mt6895-android18-7.3` 逐子系统比对、MT6983/MT6895 差异、DRM/GCE/面板/触摸/TEE 分阶段排障指导）
 - **Built-in (`=y`) 完整移植与构建验证记录**：[`docs/daumier_7.3_builtin_port_log.md`](docs/daumier_7.3_builtin_port_log.md)（原子提交历史、`vmlinux` 符号矩阵、ACK 7.3 与 Built-in 链接排错总表、真机 7 级点亮检查）
 - **可选扩展实验包（未接入主内核构建）**：[`gpu-up/`](gpu-up/README.md) — 已通过隔离编译与 `ld.lld -r` 符号校验的 Mali-G710 `r54p1-11eac0`（Vulkan 1.3）升级包与 `mt6983.dts` 补丁模板，留待进系统修稳板层后按需启用
+- **KernelSU v3 外部模块（LKM，不编译进 Built-in）**：[`ksu-7.3/`](ksu-7.3/README.md) — 基于上游 `tiann/KernelSU` v3.3.2+，执行 `./ksu-7.3/build_ksu.sh` 可针对当前 `out/vmlinux` 直接产出经官方 `check_symbol` 校验通过的 `android18-7.3_kernelsu.ko`（约 398 KB）
 
 ### 参考项目
 - **上游基线**：[AOSP Android Common Kernel (`android18-7.3`)](https://android.googlesource.com/kernel/common)
