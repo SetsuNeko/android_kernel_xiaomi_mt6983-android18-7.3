@@ -1,183 +1,119 @@
-# How do I submit patches to Android Common Kernels
+# Android Common Kernel (`android18-7.3`) for Xiaomi 12 Pro Dimensity Edition (`daumier` / MT6983)
 
-1. BEST: Make all of your changes to upstream Linux. If appropriate, backport to the stable releases.
-   These patches will be merged automatically in the corresponding common kernels. If the patch is already
-   in upstream Linux, post a backport of the patch that conforms to the patch requirements below.
-   - Do not send patches upstream that contain only symbol exports. To be considered for upstream Linux,
-additions of `EXPORT_SYMBOL_GPL()` require an in-tree modular driver that uses the symbol -- so include
-the new driver or changes to an existing driver in the same patchset as the export.
-   - When sending patches upstream, the commit message must contain a clear case for why the patch
-is needed and beneficial to the community. Enabling out-of-tree drivers or functionality is not
-a persuasive case.
+基于纯净上游 **AOSP Android Common Kernel `android18-7.3`（Linux `7.3.2`）** 从零移植的小米 12 Pro 天玑版（代号 `daumier` / L2M，SoC `MediaTek MT6983` / 天玑 9000+）内核源码树。
 
-2. LESS GOOD: Develop your patches out-of-tree (from an upstream Linux point-of-view). Unless these are
-   fixing an Android-specific bug, these are very unlikely to be accepted unless they have been
-   coordinated with kernel-team@android.com. If you want to proceed, post a patch that conforms to the
-   patch requirements below.
+> [!NOTE]
+> **当前阶段：Phase 1 — 全量 Built-in (`=y`) 启动与核心点亮基线**
+> - 所有第一阶段厂商驱动直接编译链接进 `Image.gz` / `vmlinux`，不依赖外部 `.ko` 加载顺序，便于首轮真机快速点亮与排障。
+> - **核心内核零侵入**：`kernel/`、`mm/`、`fs/`、`init/` 相对上游 ACK `af63e3475` 保持 **0 处改动**，为后续按需拆分为标准 GKI `.ko` 模块保留干净基础。
+> - 仅合入 MT6983 / `daumier` 所需代码，不包含无关平台（MT6895 / MT6853 / MT6873 / L16 / PLATO）的冗余代码。
 
-# Common Kernel patch requirements
+---
 
-- All patches must conform to the Linux kernel coding standards and pass `scripts/checkpatch.pl`
-- Patches shall not break gki_defconfig or allmodconfig builds for arm, arm64, x86, x86_64 architectures
-(see  https://source.android.com/setup/build/building-kernels)
-- If the patch is not merged from an upstream branch, the subject must be tagged with the type of patch:
-`UPSTREAM:`, `BACKPORT:`, `FROMGIT:`, `FROMLIST:`, or `ANDROID:`.
-- All patches must have a `Change-Id:` tag (see https://gerrit-review.googlesource.com/Documentation/user-changeid.html)
-- If an Android bug has been assigned, there must be a `Bug:` tag.
-- All patches must have a `Signed-off-by:` tag by the author and the submitter
+## 1. 基线与验证状态
 
-Additional requirements are listed below based on patch type
+| 项目 | 详情 |
+| :--- | :--- |
+| **目标机型 / SoC** | Xiaomi 12 Pro 天玑版（`daumier` / L2M）— MediaTek MT6983（Dimensity 9000+） |
+| **上游内核基线** | AOSP ACK `android18-7.3`（Linux `7.3.2`，base commit `af63e3475`） |
+| **编译模式** | 全量 Built-in (`=y`)，配置片段：`arch/arm64/configs/vendor/daumier_builtin.config` |
+| **编译工具链** | Clang / LLD 18+（`ARCH=arm64 LLVM=1 LLVM_IAS=1`） |
+| **当前验证状态** | `Image.gz` / `vmlinux` / `mt6983.dtb` 全量编译链接通过，`llvm-nm` 符号与 `/__symbols__` 节点校验通过；**待真机刷入实测** |
 
-## Requirements for backports from mainline Linux: `UPSTREAM:`, `BACKPORT:`
+---
 
-- If the patch is a cherry-pick from Linux mainline with no changes at all
-    - tag the patch subject with `UPSTREAM:`.
-    - add upstream commit information with a `(cherry picked from commit ...)` line
-    - if applicable, prefer to cherry-pick the commit from the corresponding LTS branch.
-    - append new signature tags (e.g. `Bug:`, `Change-Id:`, etc.) at the end to keep the
-      chronological order.
-    - Example:
-        - if the upstream commit message is
-```
-        important patch from upstream
+## 2. Phase 1 已内置 (`=y`) 核心子系统
 
-        This is the detailed description of the important patch
+| 模块类别 | 已移植与内置驱动 | 说明 |
+| :--- | :--- | :--- |
+| **显示管线（Display）** | `mediatek_v2` DRM、`mi_disp`、`panel-l2m-38-0a-0a-dsc-cmd`、`mtk_mipi_tx` (`mt6983`)、`mtk-mml-mt6983`、`leds-mtk-disp`、`pwm-mtk-disp`、`mtk_mm` DMA-BUF heap | 支持 L2M 2K LTPO OLED 面板；已配平 `vibr` (VCI 3.0V) / `vaud18` (VDDI 1.8V) regulator 投票；关闭 `MTK_CLK_DISABLE_UNUSED` 防止 LK 移交时钟提前门控 |
+| **GPU 渲染（Mali Valhall）** | **Mali-G710 MC10 `r32p1` (CSF, `platform/mt6983`)**、`mali_mgm`、`mali_prot_alloc`、`gpufreq_mt6983`、`gpudfd_mt6983`、`gpueb`、`ged`、`gpu_bm` | 选用 `r32p1` 直接匹配 `daumier` 原厂用户态 `libGLES_mali.so` ABI，并补齐全部 12 个 debugfs 对象 |
+| **真 GCE / IOMMU / SMI** | `mtk-cmdq-mailbox-ext`、`cmdq-platform-mt6983`、`cmdq-sec-mailbox`、`mtk_iommu`、`iommu_debug`、`mtk-smi`、`mmqos-mt6983` | 启用真 GCE/CMDQ，并保留 `mtk_iova_map()` 内 `map_list.init_flag` 空指针守卫 |
+| **核心 SoC / PMIC / PinCtrl** | `mtk-scpsys-mt6983`、`clk-mt6983-*`、`pinctrl-mt6983`（含 245 引脚 `mt6983-eint-pin.inc`）、`pinctrl-mt6373`、`spmi-mtk-pmif-core`、MT6363 (`mt6363-mt6895`) / MT6373 / MT6375 / MT6685 / MT6338、`ufs-mediatek` | 修复 `mtk_is_virt_gpio()` 对 `EINT_NO_GPIO (9999)` 的识别，保障 SPMI PMIF 虚拟 `rcs_irq`（EINT 243）正常注册 |
+| **触摸（Touch）** | `L2m_fts_spi`（ST FTS v521 SPI）、`xiaomi-touch` | 完成 Linux 7.3 SPI / GPIO API 适配 |
+| **安全环境（TEE）** | Microtrust TEEI v400 (`isee`, `-DDAUMIER_SET_PRIORITY`)、Trustonic (`gud` v510)、GenieZone KREE (`gz_main`/`gz_tz_system`/`gz_irq`/`gz_virtio`)、`trusted_mem`、`masp`、`widevine_drm` | 合入 ACK 7.3 `kthread_bind_mask()` 与 `GFP_DMA32`（`tz_log` / `boot_vfs_addr`）修复 |
+| **USB / ADB / 充电 / 温控** | `mtu3` (Dual-Role)、`phy-mtk-xsphy`、`mt6375` TCPC/Charger/Gauge、`bq28z610`、`sc8561`、`xmusb350`、`pd_cp_manager`、`qc_cp_manager`、`mtk-kpd`、`mtk-pmic-keys`、`lvts_thermal`、`mi_thermal_interface` | 覆盖 USB ADB、Type-C PD/QC 快充及基础温控保护 |
 
-        Signed-off-by: Fred Jones <fred.jones@foo.org>
-```
->- then Joe Smith would upload the patch for the common kernel as
-```
-        UPSTREAM: important patch from upstream
+> [!NOTE]
+> Phase 1 暂未引入的 Phase 2 外设（Modem CCCI、Camera CCU、AudioDSP）的 7 个跨模块调用点已在 `drivers/misc/mediatek/gki-compat/mtk-gki-compat.c` 中以 `__weak` 弱符号桩承接，后续合入真实驱动后会自动覆盖，无需额外改动。
 
-        This is the detailed description of the important patch
+---
 
-        Signed-off-by: Fred Jones <fred.jones@foo.org>
+## 3. 快速编译
 
-        Bug: 135791357
-        Change-Id: I4caaaa566ea080fa148c5e768bb1a0b6f7201c01
-        (cherry picked from commit c31e73121f4c1ec41143423ac6ce3ce6dafdcec1)
-        Signed-off-by: Joe Smith <joe.smith@foo.org>
+### 依赖环境
+- Ubuntu 22.04 / 24.04（或任意具备 Clang 18+、LLD、LLVM binutils、`bc`、`bison`、`flex`、`libssl-dev`、`libelf-dev`、`device-tree-compiler`、`python3` 的 Linux 环境）
+- 建议安装 `ccache` 以加速增量构建
+
+### 一键构建
+仓库根目录提供开箱即用的构建脚本 [`build_daumier.sh`](build_daumier.sh)：
+
+```bash
+./build_daumier.sh
 ```
 
-- If the patch requires any changes from the upstream version, tag the patch with `BACKPORT:`
-instead of `UPSTREAM:`.
-    - use the same tags as `UPSTREAM:`
-    - add comments about the changes under the `(cherry picked from commit ...)` line
-    - Example:
-```
-        BACKPORT: important patch from upstream
+构建完成后产出位于 `out/` 目录：
+- `out/arch/arm64/boot/Image.gz`（刷入 `boot.img`）
+- `out/arch/arm64/boot/dts/vendor/mediatek/mt6983.dtb`（刷入 `vendor_boot.img`）
 
-        This is the detailed description of the important patch
-
-        Signed-off-by: Fred Jones <fred.jones@foo.org>
-
-        Bug: 135791357
-        Change-Id: I4caaaa566ea080fa148c5e768bb1a0b6f7201c01
-        (cherry picked from commit c31e73121f4c1ec41143423ac6ce3ce6dafdcec1)
-        [joe: Resolved minor conflict in drivers/foo/bar.c ]
-        Signed-off-by: Joe Smith <joe.smith@foo.org>
+### 增量重编
+```bash
+make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 CC="ccache clang" -j$(nproc) \
+    Image.gz vendor/mediatek/mt6983.dtb
 ```
 
-## Requirements for other backports: `FROMGIT:`, `FROMLIST:`,
+> [!TIP]
+> 在 Ubuntu 24.04 默认的 `pahole 1.25` 下，全量 Built-in (`=y`) 会触及 `pahole` 4096 per-CPU 变量上限，因此 `daumier_builtin.config` 暂关闭了 `CONFIG_DEBUG_INFO_BTF`。未来拆分为 GKI `.ko` 或使用 `pahole >= 1.27` 时可重新开启。
 
-- If the patch has been merged into an upstream maintainer tree, but has not yet
-been merged into Linux mainline
-    - tag the patch subject with `FROMGIT:`
-    - add info on where the patch came from as `(cherry picked from commit <sha1> <repo> <branch>)`.
-This must be a branch on a tree which is normally merged into Linus's tree and is not rebased. For
-example, don't use `linux-next` which is rebased and never directly merged into Linus's tree, but
-you *can* use SHAs from `net` *or* `net-next`, which are merged into Linus's tree at various points
-in the release.
-    - if changes were required, use `BACKPORT: FROMGIT:`
-    - Example:
-        - if the commit message in the maintainer tree is
-```
-        important patch from upstream
+---
 
-        This is the detailed description of the important patch
+## 4. 真机刷入与初步验证建议
 
-        Signed-off-by: Fred Jones <fred.jones@foo.org>
-```
->- then Joe Smith would upload the patch for the common kernel as
-```
-        FROMGIT: important patch from upstream
+> [!IMPORTANT]
+> **当前推荐刷机方案：仅修改 `boot.img` 与 `vendor_boot.img`，保持 `dtbo.img` 等 MTK 校验分区原封不动**
+> - **`boot.img`**：将 kernel 替换为 `out/arch/arm64/boot/Image.gz`（全量 Built-in `=y`，首轮不依赖 `vendor_dlkm` / `vendor_ramdisk` 新增 `.ko`）。
+> - **`vendor_boot.img`**：将内置基础 DTB 替换为 `out/arch/arm64/boot/dts/vendor/mediatek/mt6983.dtb`（编译时已带 `-@`，包含完整的 744 个 `/__symbols__` 标签，可供 LK 直接叠加原厂 `dtbo.img`）；若 `vendor_ramdisk` 仍含旧 5.10 `.ko`，内核会因 vermagic 不匹配自动跳过，不会覆盖内置驱动。
+> - **`dtbo.img`**：受 MTK 校验限制，**保持原厂分区不动**（仓库内 `arch/arm64/boot/dts/vendor/mediatek/cust/daumier.dtsi` 仅为构建占位，不需刷入 `daumier.dtbo`）。刷机前请务必保留一份可正常启动的保底 `boot.img` / `vendor_boot.img`。
 
-        This is the detailed description of the important patch
+接通 ADB 后可按依赖链逐级验证：
 
-        Signed-off-by: Fred Jones <fred.jones@foo.org>
+```bash
+# 1. 内核版本、USB/ADB、UFS 与致命错误检查
+adb shell uname -a
+adb shell "dmesg | grep -E 'Linux version|mtu3|ufs-mtk|BUG:|Oops|Unable to handle'"
 
-        Bug: 135791357
-        (cherry picked from commit 878a2fd9de10b03d11d2f622250285c7e63deace
-         https://git.kernel.org/pub/scm/linux/kernel/git/foo/bar.git test-branch)
-        Change-Id: I4caaaa566ea080fa148c5e768bb1a0b6f7201c01
-        Signed-off-by: Joe Smith <joe.smith@foo.org>
-```
+# 2. 核心 SoC、PinCtrl、SPMI PMIF (虚拟 EINT 243) 与 PMIC
+adb shell "dmesg | grep -iE 'scpsys|pinctrl-mt6983|mt6373-pinctrl|spmi|mt6363|mt6373|mt6375'"
 
+# 3. IOMMU / SMI / 真 GCE (CMDQ)
+adb shell "dmesg | grep -iE 'mtk-iommu|mtk-smi|mmqos|cmdq|gce|mtk_iova_map'"
 
-- If the patch has been submitted to LKML, but not accepted into any maintainer tree
-    - tag the patch subject with `FROMLIST:`
-    - add a `Link:` tag with a link to the submittal on lore.kernel.org
-    - add a `Bug:` tag with the Android bug (required for patches not accepted into
-a maintainer tree)
-    - if changes were required, use `BACKPORT: FROMLIST:`
-    - Example:
-```
-        FROMLIST: important patch from upstream
+# 4. DRM 绑定、/dev/dri/card0 与 L2M 2K LTPO 面板
+adb shell ls -l /dev/dri/
+adb shell "dmesg | grep -iE 'mediatek-drm|mtk_drm_crtc|panel-l2m|mi_disp|mipi_tx|leds-mtk-disp'"
 
-        This is the detailed description of the important patch
+# 5. Mali-G710 r32p1 GPU 与 SurfaceFlinger
+adb shell ls -l /dev/mali0
+adb shell "dmesg | grep -iE 'mali|gpufreq|gpueb|ged'"
 
-        Signed-off-by: Fred Jones <fred.jones@foo.org>
-
-        Bug: 135791357
-        Link: https://lore.kernel.org/lkml/20190619171517.GA17557@someone.com/
-        Change-Id: I4caaaa566ea080fa148c5e768bb1a0b6f7201c01
-        Signed-off-by: Joe Smith <joe.smith@foo.org>
+# 6. ST FTS v521 SPI 触摸与 Microtrust TEEI v400
+adb shell "getevent -lp | grep -E 'add device|name:'"
+adb shell "dmesg | grep -iE 'fts|xiaomi-touch|teei|isee|geniezone|trusted_mem'"
 ```
 
-- If a patch has been submitted to the community, but rejected, do NOT use the
-  `FROMLIST:` tag to try to hide this fact.  Use the `ANDROID:` tag as
-  described below as this must be considered as an Android-specific submission,
-  not an upstream submission as the community will not accept these changes
-  as-is.
+若出现组件延迟未绑定，可通过 `adb shell cat /sys/kernel/debug/devices_deferred` 快速定位阻塞设备。
 
-## Requirements for Android-specific patches: `ANDROID:`
+---
 
-- If the patch is fixing a bug to Android-specific code
-    - tag the patch subject with `ANDROID:`
-    - add a `Fixes:` tag that cites the patch with the bug
-    - Example:
-```
-        ANDROID: fix android-specific bug in foobar.c
+## 5. 后续规划
 
-        This is the detailed description of the important fix
+- **Phase 2（外设补全）**：在进系统点亮稳定后，逐步恢复音频（ASoC / AudioDSP）、相机（ISP / CCU / Sensor）、基带（Modem CCCI）、无线连接（Wi-Fi / BT / GPS ConnSys）、指纹、NFC 与马达驱动。
+- **Phase 3（GKI 模块化，可选）**：待全链路真机稳定后，按需将厂商驱动从 `=y` 迁回 `=m` 并整理 `vendor_ramdisk` / `vendor_dlkm` 加载序，重新启用 `CONFIG_DEBUG_INFO_BTF=y`。
 
-        Fixes: 1234abcd2468 ("foobar: add cool feature")
-        Change-Id: I4caaaa566ea080fa148c5e768bb1a0b6f7201c01
-        Signed-off-by: Joe Smith <joe.smith@foo.org>
-```
+---
 
-- If the patch is a new feature
-    - tag the patch subject with `ANDROID:`
-    - add a `Bug:` tag with the Android bug (required for android-specific features)
+## 6. 参考项目
 
-## Requirements for revert patches:
-
-- Add a reason for the revert
-- Do not delete or modify the revert information that is generated when using
-`git revert`
-- If modifications have been made after creating the revert, include a list of
-these in the commit message
-- Example:
-```
-        Revert "ANDROID: fix android-specific bug in foobar.c"
-
-        This reverts commit a57a7913f53e34c8a8d905444b126b3316146e69.
-
-        Reason for revert: Breaks a lot of internal tests
-
-        Additional modifications: Resolved merge conflicts
-
-        Bug: 135791357
-        Change-Id: I4caaaa566ea080fa148c5e768bb1a0b6f7201c01
-        Signed-off-by: Joe Smith <joe.smith@foo.org>
-```
+- **上游基线**：[AOSP Android Common Kernel (`android18-7.3`)](https://android.googlesource.com/kernel/common)
+- **机型原厂开源参考**：[SetsuNeko/Xiaomi_Kernel_OpenSource (`daumier-s-oss`)](https://github.com/SetsuNeko/Xiaomi_Kernel_OpenSource/tree/daumier-s-oss)
+- **同代天玑 ACK 7.3 移植参考**：[SetsuNeko/android_kernel_xiaomi_mt6895-android18-7.3](https://github.com/SetsuNeko/android_kernel_xiaomi_mt6895-android18-7.3)

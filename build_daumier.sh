@@ -29,14 +29,12 @@ ARCH=arm64 LLVM=1 LLVM_IAS=1 \
 
 make "${MAKE_ARGS[@]}" olddefconfig
 
-echo "==> Building Image.gz, mt6983.dtb and daumier.dtbo (-j$JOBS)"
+echo "==> Building Image.gz and mt6983.dtb (-j$JOBS)"
 make "${MAKE_ARGS[@]}" -j"$JOBS" \
     Image.gz \
-    vendor/mediatek/mt6983.dtb \
-    vendor/mediatek/daumier.dtbo
+    vendor/mediatek/mt6983.dtb
 
 echo "==> Build complete:"
 ls -lh \
     "$OUT_DIR/arch/arm64/boot/Image.gz" \
-    "$OUT_DIR/arch/arm64/boot/dts/vendor/mediatek/mt6983.dtb" \
-    "$OUT_DIR/arch/arm64/boot/dts/vendor/mediatek/daumier.dtbo"
+    "$OUT_DIR/arch/arm64/boot/dts/vendor/mediatek/mt6983.dtb"
