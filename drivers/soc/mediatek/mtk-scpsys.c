@@ -134,6 +134,8 @@ static bool scpsys_domain_keep_on(const char *name)
 static const char * const scpsys_release_on[] = {
 	"vde0",
 	"vde1",
+	"vdec0",
+	"vdec1",
 };
 
 static bool scpsys_domain_release_on(const char *name)

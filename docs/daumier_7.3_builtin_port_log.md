@@ -1,69 +1,66 @@
 # Xiaomi 12 Pro 天玑版 (`daumier` / MT6983) ACK `android18-7.3` Built-in (`=y`) 移植与构建记录
 
 > [!IMPORTANT]
-> **当前构建状态：全量 Built-in (`=y`) 编译链接 100% 通过（Exit 0）**
-> - **目标仓库**：`/home/antigravity/android_kernel_xiaomi_mt6983-android18-7.3`
-> - **目标分支**：`daumier-android18-7.3`（HEAD = `635aa5a1bb08`，11 个原子提交，工作区 100% 干净）
+> **当前构建状态：全量 Built-in (`=y`) 内核 + 外部 KernelSU v3 LKM 本地与 CI 编译校验 100% 通过（Exit 0）**
+> - **目标仓库**：`SetsuNeko/android_kernel_xiaomi_mt6983-android18-7.3`（GitHub 默认分支 `Antigravity`；本地工作分支 `daumier-android18-7.3`）
 > - **上游基线**：纯净 AOSP ACK `android18-7.3`（Linux `7.3.2`，base `af63e347589d`）
 > - **核心内核侵入度**：**0 处改动**（`git diff af63e3475..HEAD -- kernel/ mm/ fs/ init/` 输出为空）
-> - **内核 Banner**：`Linux version 7.3.2-4k-g635aa5a1bb08 (antigravity@devbox) (Ubuntu clang version 18.1.3 (1ubuntu1), Ubuntu LLD 18.1.3) # SMP PREEMPT`
+> - **默认内核版本**：`7.3.2-BeaverKernel-[Future+TEST]-4k`（`CONFIG_LOCALVERSION="-BeaverKernel-[Future+TEST]-4k"`）
+> - **参考源核验**：已结合 `SetsuNeko/Xiaomi_Kernel_OpenSource (daumier-s-oss)`、`SetsuNeko/android_kernel_xiaomi_mt6895-android18-7.3` 以及 `SetsuNeko/MTK_kernel_modules (daumier-s-oss)` 完成全量 `mt6983.dtb` ↔ `vmlinux` 驱动匹配与 UBSAN 越界审计。
 
 ---
 
 ## 1. 产出产物与校验信息
 
-所有 Phase-1 目标驱动均以 **`=y` Built-in** 方式直接链接进 `vmlinux` / `Image.gz`，不依赖任何外部 `.ko` 加载顺序即可在真机上做第一阶段点亮验证：
+所有 Phase-1 目标驱动均以 **`=y` Built-in** 方式直接链接进 `vmlinux` / `Image` / `Image.gz`，不依赖任何外部 `.ko` 加载顺序；KernelSU v3 保持外部 LKM 模块（`ksu-7.3/`）：
 
-| 产物文件 | 大小 | 类型 / 说明 | SHA256 |
-| :--- | ---: | :--- | :--- |
-| `out/arch/arm64/boot/Image.gz` | 18 MB | ARM64 4K 页压缩内核镜像（含全部 Phase-1 驱动） | `d43f208b848a4ab9a6c9e5dcf15170b2362701a7705297ee3f38c730515ecb28` |
-| `out/arch/arm64/boot/Image` | 45 MB | 未压缩 ARM64 启动镜像（46,383,616 字节） | — |
-| `out/vmlinux` | 253 MB | ELF 64-bit ARM64 PIE 静态链接镜像（含 `debug_info`，250,764 个已定义符号） | BuildID `d1a174a439d41f035a3928ec9bf0c95e7a90e49d` |
-| `out/arch/arm64/boot/dts/vendor/mediatek/mt6983.dtb` | 328 KB | MT6983 SoC 基础设备树 | `232545faa7bd2177f94ebce888624e1c6870bf37cc1c19f6357ec334a05955fc` |
-| `out/arch/arm64/boot/dts/vendor/mediatek/daumier.dtbo` | 66 KB | `daumier` 板级 Overlay（与 `mt6983.dtb` 经 `fdtoverlay` 零错误合并为 370 KB / 14,341 行 DTS） | `9ec63f769c661e666bbc3fb180f88871b962b6e5c20f3d4947b65b9625e6e1ba` |
+| 产物文件 | 大小 | 类型 / 说明 |
+| :--- | ---: | :--- |
+| `out/arch/arm64/boot/Image` | 45 MB | ARM64 4K 页未压缩启动镜像（推荐优先刷入 `boot.img`） |
+| `out/arch/arm64/boot/Image.gz` | 18 MB | ARM64 4K 页 Gzip 压缩启动镜像（备用） |
+| `out/vmlinux` | 254 MB | ELF 64-bit ARM64 PIE 静态链接镜像（含 `debug_info`，**251,627** 个已定义符号） |
+| `out/arch/arm64/boot/dts/vendor/mediatek/mt6983.dtb` | 328 KB | MT6983 SoC 基础设备树（含 `-@` 与 744 个 `/__symbols__`，供 LK 直接叠加原厂 `dtbo.img`，刷入 `vendor_boot.img`） |
+| `ksu-7.3/out/android18-7.3_kernelsu.ko` | 398 KB | KernelSU v3.3.2+ (`KSU_VERSION=32787`) 外部 LKM，官方 `check_symbol` 校验 100% 通过、0 字节 `__versions` |
 
 ---
 
-## 2. 11 个原子提交历史（纯净 ACK `android18-7.3` 之上）
+## 2. 原子提交与演进历史（纯净 ACK `android18-7.3` 之上）
 
 所有移植工作严格按子系统拆分，不夹带任何 `MT6895`/`MT6853`/`MT6873`/`L16`/`PLATO` 无关垃圾代码：
 
-| 顺序 | Commit SHA | 提交说明 | 核心覆盖内容 |
-| :---: | :--- | :--- | :--- |
-| 0 (Base) | `af63e3475` | `ANDROID: vendor_hooks: add vendor hook for nanosleep syscall` | 纯净上游 ACK `android18-7.3` (Linux 7.3.2) |
-| 1 | `8f49748ca` | `daumier: add minimal Kbuild/DTBO, Kconfig.xiaomi and compat declaration glue` | DTBO 构建支持、`Kconfig.xiaomi`（`TARGET_PRODUCT_DAUMIER`）、精简 compat 声明胶水 |
-| 2 | `bf88e507a` | `arm64: dts: mt6983: import daumier/MT6983 device trees with ACK 7.3 fixes` | `mt6983.dts`、`daumier.dts`、`daumier-mt6983.dtsi`、PMIC/电池/触摸/Trusty DTSI 与 `dt-bindings` |
-| 3 | `a76c0d927` | `soc/clk/pinctrl/pmic: port MT6983 core platform, PMICs, DMA-BUF mtk_mm and gki-compat` | SCPSYS、MT6983 时钟树、PinCtrl、MT6363/MT6373/MT6375/MT6685/MT6338 PMIC、DMA-BUF `mtk_mm`、`gki-compat` |
-| 4 | `86212c9a8` | `iommu/cmdq/mt6983: port IOMMU, SMI, MMQOS, tinysys, real GCE and fix mtk_iova_map NULL deref` | DISP/MDP/APU IOMMU、SMI、MMQOS、SCP/VCP/SSPM/MCUPM、**真 GCE/CMDQ (`cmdq-platform-mt6983`)** 与 `mtk_iova_map` 空指针修复 |
-| 5 | `919746f44` | `usb/power: port MTU3, XSPHY, MT6375 TCPC/charger, BQ28Z610, SC8561 and PD/QC stack` | USB3 `mtu3` + `xsphy`（ADB/Dual-Role）、MT6375 TCPC/Charger/Gauge、BQ28Z610、SC8561、XMUSB350、PD/QC 电荷泵管理 |
-| 6 | `7cd918486` | `tee: port Microtrust TEEI v400 (with 7.3 affinity/DMA32 fixes), Trustonic and MASP` | Microtrust TEEI v400（含 `-DDAUMIER_SET_PRIORITY` 与 4 项 7.3 修复）、Trustonic GUD v510、GenieZone、Trusted Mem、MASP、Widevine |
-| 7 | `1b07850c9` | `drm/mediatek: port mediatek_v2, mi_disp, L2M 2K LTPO OLED panel and disp LEDs to ACK 7.3` | DRM `mediatek_v2`、`mi_disp`、**L2M 2K LTPO OLED 面板（配平 `vibr`/`vaud18` 投票）**、`leds-mtk-disp`、`pwm-mtk-disp` |
-| 8 | `5f3f6e4d8` | `daumier: port Touch (L2m_fts_spi), Mali r32p1 MT6983 GPU, Thermal, MML, EMI, SPMI/MBOX and built-in Kbuild wiring` | ST FTS v521 SPI 触摸 (`L2m_fts_spi`) + `xiaomi-touch`、**Mali-G710 MC10 `r32p1` (CSF, MT6983)** + `gpufreq_mt6983` / `gpudfd` / `gpueb` / `ged`、LVTS + `mi_thermal`、MML、EMI、厂商 SPMI PMIF |
-| 9 | `f4137a92c` | `daumier: add built-in (=y) defconfig overlay, build_daumier.sh and rpmsg/PMIC Kconfig fixes` | [daumier_builtin.config](../arch/arm64/configs/vendor/daumier_builtin.config)、[build_daumier.sh](../build_daumier.sh) 与 Kconfig 依赖收口 |
-| 10 | `d42e2d690` | `daumier: fix ACK 7.3 APIs across pinctrl-mt6983/mt6373, L2m_fts_spi, panel-l2m, Mali r32p1, MFD/IIO and MTK drivers` | 全面修复 ACK 7.3 API 变更：自动生成 245 引脚 `mt6983-eint-pin.inc`、移植 `mt63xx_pinctrl_probe`、适配 SPI/GPIO/IIO/MFD/DRM/Mali `r32p1` |
-| 11 | `635aa5a1b` | `daumier: resolve built-in vmlinux link symbols, Mali debugfs, MIPI PHY 7.3 and virtual EINT` | 解决全部 Built-in 链接符号冲突与缺失、补齐 Mali `r32p1` 12 个 debugfs 对象、`phy-mtk-mipi-dsi-mt6895` 7.3 `.determine_rate`、修复 `mtk_is_virt_gpio` 虚拟 EINT (`EINT_NO_GPIO=9999`)、关闭 Built-in 阶段 `DEBUG_INFO_BTF` |
+| 阶段 | 提交说明 | 核心覆盖内容 |
+| :---: | :--- | :--- |
+| Base | `af63e3475` | 纯净上游 ACK `android18-7.3` (Linux 7.3.2) |
+| 1–2 | Kbuild/DTBO + MT6983/`daumier` DTS | DTBO 规则、`Kconfig.xiaomi`（`TARGET_PRODUCT_DAUMIER`）、`mt6983.dts`、`daumier-mt6983.dtsi` 与 7.3 DT 适配（保持原厂 `dtbo.img` 0 改动） |
+| 3–4 | 核心 SoC / PMIC / IOMMU / SMI / 真 GCE | SCPSYS、MT6983 时钟、PinCtrl（245 引脚 `mt6983-eint-pin.inc` + 虚拟 EINT 243 修复）、PMIC（MT6363/MT6373/MT6375/MT6685/MT6338）、DMA-BUF `mtk_mm`、IOMMU/SMI/MMQOS、**真 GCE/CMDQ (`cmdq-platform-mt6983`)** 与 `mtk_iova_map` 空指针修复 |
+| 5–6 | USB/ADB/快充 + TEE 安全栈 | USB3 `mtu3` + `xsphy`、MT6375 TCPC/Charger/Gauge、`bq28z610`、`sc8561`、`xmusb350`、PD/QC；Microtrust TEEI v400（`-DDAUMIER_SET_PRIORITY` + `kthread_bind_mask`/`GFP_DMA32` 修复）、Trustonic GUD v510、GenieZone、Trusted Mem、MASP、Widevine |
+| 7–8 | DRM 显示 + L2M 面板 + Touch + Mali `r32p1` + 温控 | DRM `mediatek_v2`、`mi_disp`、L2M 2K LTPO OLED（配平 `vibr`/`vaud18` 投票）、ST FTS v521 SPI 触摸 (`L2m_fts_spi`) + `xiaomi-touch`、**Mali-G710 MC10 `r32p1` (CSF, MT6983)**（与 `MTK_kernel_modules` 原厂 `platform/mt6983` 0 差异）、LVTS + `mi_thermal` |
+| 9–11 | Built-in 配置、7.3 API 全面修复与链接收口 | [daumier_builtin.config](../arch/arm64/configs/vendor/daumier_builtin.config)、[build_daumier.sh](../build_daumier.sh)、全量 Built-in 符号冲突/PIE/KASLR 修复、Mali 12 个 debugfs 对象 |
+| 12–15 | 独立扩展包、CI 与自定义版本 | 新增未接入主构建的 [`gpu-up/`](../gpu-up/README.md)（Mali `r54p1-11eac0` Vulkan 1.3 实验包，193/193 `.o` 隔离验证通过）、独立 LKM [`ksu-7.3/`](../ksu-7.3/README.md)、SHA-256 兼容的 GitHub Actions CI（[build.yml](../.github/workflows/build.yml)）、默认 `LOCALVERSION="-BeaverKernel-[Future+TEST]-4k"` |
+| **16（本轮审计完善）** | **P0/P1 上机前全量 DTB 审计修复** | 补齐 **`mtk-emi.c`**（DVFSRC EMI interconnect，修复内置 tracepoint 去重）与 **`mtk-dvfsrc-devfreq.c`**；替换 MTK vendor 版 **`mt6315-regulator.c` + `mtk-extbuck-debug.c`**（MT6319 `mt6315_6`/`mt6315_7` 副 PMIC 供电轨）；内置 **`ZRAM`/`ZSMALLOC`/`INCREMENTAL_FS`/`TCP_CONG_BBR`**、**`SYSCON_REBOOT_MODE`**、**`MTK_DBGTOP`**、**`MTK_GZ_LOG`**（修复 `gz-log.c` 内置模式 7.3 `of_reserved_mem_lookup`）；在 `mtk-scpsys.c` 补全 MT6983 **`vdec0`/`vdec1`** 域释放；加固 `ksu-7.3/build_ksu.sh` 增量重编逻辑 |
 
 ---
 
-## 3. `vmlinux` 全量 Built-in 符号与合并 DTB 验证矩阵
+## 3. `vmlinux` 全量 Built-in 符号与设备树验证矩阵
 
-通过 `llvm-nm --defined-only out/vmlinux`（250,764 个符号）与 `fdtoverlay` 实测，Phase-1 全部 13 组目标子系统均已确认完整编译链接进内核：
+通过 `llvm-nm --defined-only out/vmlinux`（**251,627** 个符号）与 `mt6983.dtb` 节点全量交叉审计，Phase-1 全部 14 组目标子系统均已完整内置：
 
-| 子系统分组 | 关键已验证 `vmlinux` 符号 | 合并 DTB (`mt6983.dtb` + `daumier.dtbo`) 节点校验 |
+| 子系统分组 | 关键已验证 `vmlinux` 符号 / compatible | DTB (`mt6983.dtb` + 原厂 `dtbo`) 节点校验 |
 | :--- | :--- | :--- |
-| **1. DRM 显示管线 (`mediatek_v2`)** | `__initcall__kmod_mediatek_drm__..._mtk_drm_init6`, `mtk_drm_crtc_first_enable`, `mtk_plane_prepare_fb`, `mtk_plane_format_mod_supported`, `mtk_dsi_driver` | 完整 DISP/OVL/RDMA/DSI0 管线 |
-| **2. 小米显示栈 & L2M 2K LTPO 面板** | `mi_disp_core_init`, `mi_disp_feature_init`, `mi_disp_esd_chk_init`, `mi_disp_boost_init`, `__initcall__kmod_panel_l2m_38_0a_0a_dsc_cmd__..._lcm_driver_init6`, `__initcall__kmod_leds_mtk_disp__..._led_disp_driver_init6`, `mtk_drm_gateic_drivers` | `compatible = "l2m_38_0a_0a_dsc_cmd,lcm"` |
-| **3. MIPI-DSI PHY (MT6983)** | `mt6983_mipitx_data`, `mtk_mipi_tx_driver` (`mediatek_v2/mtk_mipi_tx.c`), `mt6895_mipitx_data` | `compatible = "mediatek,mipi_tx_config0", "mediatek,mt6983-mipi-tx"` |
-| **4. MML (MT6983)** | `mtk_mml_driver`, `__initcall__kmod_mtk_mml_mt6983__..._mml_topology_ip_init6` | MT6983 MML 拓扑 |
-| **5. 真 GCE / CMDQ (MT6983)** | `cmdq_probe`, `cmdq_mbox_create`, `__initcall__kmod_cmdq_platform_mt6983__..._cmdq_platform_init6`, `cmdq_sec_helper_fp` | `compatible = "mediatek,mt6983-gce"`, `"mediatek,mailbox-gce-sec"` |
-| **6. IOMMU / SMI / MMQOS** | `mtk_iommu_probe`, `mtk_iova_map`, `mtk_smi_larb_probe`, `__initcall__kmod_mmqos_mt6983__..._mtk_mmqos_mt6983_driver_init6` | `mt6983-disp-iommu`, `mt6983-mdp-iommu`, `mt6983-apu-iommu0/1`, `mt6983-iommu-debug` |
-| **7. SoC 核心 (SCPSYS / CLK / PinCtrl / SPMI)** | `mt6983_scpsys_init3`, `clk_mt6983_init3`, `mt6983_pinctrl_driver`, `mt6373_pinctrl_driver`, `mtk_is_virt_gpio`, `mtk_spmi_driver_init6`, `pmif_spmi_read_cmd` | `mt6983-scpsys`, `mt6983-topckgen`, `mt6983-spmi`, `mt6983-spmi_pmif_mpu` |
-| **8. PMIC 与电源管理** | `mt6363_regulator_driver`, `mt6373_regulator_driver`, `mt6375_adc_channels`, `mt6685_adc2volt`, `mt6338_InitSetting` | `mt6363`, `mt6373`, `mt6375` (`-adc`/`-chg`/`-tcpc`/`-gauge`) |
-| **9. Mali-G710 MC10 `r32p1` (CSF) & GPU 栈** | `__initcall__kmod_mali_kbase_mt6983__..._kbase_platform_driver_init6`, `kbase_csf_scheduler_init`, `kbasep_csf_queue_group_debugfs_show`, `mali_mgm`, `mali_prot_alloc`, `gpufreq_bringup`, `gpudfd`, `gpueb`, `ged_init` | `compatible = "mediatek,mali", "arm,mali-valhall"` |
+| **1. DRM 显示管线 (`mediatek_v2`)** | `mtk_drm_init`, `mtk_drm_crtc_first_enable`, `mtk_plane_prepare_fb`, `mtk_dsi_driver` | 完整 DISP/OVL/RDMA/DSI0 管线 |
+| **2. 小米显示栈 & L2M 2K LTPO 面板** | `mi_disp_core_init`, `mi_disp_feature_init`, `mi_disp_esd_chk_init`, `panel_l2m_38_0a_0a_dsc_cmd`, `leds_mtk_disp` | `compatible = "l2m_38_0a_0a_dsc_cmd,lcm"` |
+| **3. MIPI-DSI PHY (MT6983)** | `mt6983_mipitx_data`, `mtk_mipi_tx_driver` (`mediatek_v2/mtk_mipi_tx.c`) | `compatible = "mediatek,mipi_tx_config0", "mediatek,mt6983-mipi-tx"` |
+| **4. MML (MT6983)** | `mtk_mml_driver`, `mtk_mml_mt6983` | MT6983 MML 拓扑 |
+| **5. 真 GCE / CMDQ (MT6983)** | `cmdq_probe`, `cmdq_mbox_create`, `cmdq_platform_mt6983`, `cmdq_sec_helper_fp` | `compatible = "mediatek,mt6983-gce"`, `"mediatek,mailbox-gce-sec"` |
+| **6. IOMMU / SMI / MMQOS / DVFSRC EMI** | `mtk_iommu_probe`, `mtk_iova_map`, `mtk_smi_larb_probe`, `mmqos_mt6983`, **`mediatek-emi-icc` (`mtk-emi`)**, **`mtk-dvfsrc-devfreq`** | `mt6983-disp-iommu`, `mt6983-dvfsrc` (`#interconnect-cells`), `mmqos` |
+| **7. SoC 核心 (SCPSYS / CLK / PinCtrl / SPMI / Reboot)** | `mt6983_scpsys_init`（含 `vdec0`/`vdec1`）, `clk_mt6983_init`, `mt6983_pinctrl_driver`, `mt6373_pinctrl_driver`, `mtk_is_virt_gpio`, `mtk_spmi_driver_init`, **`syscon-reboot-mode`**, **`mediatek,dbgtop-drm`** | `mt6983-scpsys`, `mt6983-topckgen`, `mt6983-spmi`, `watchdog/reboot-mode`, `dbgtop-drm` |
+| **8. PMIC 与电源管理** | `mt6363_regulator_driver`, **`mt6315_6-regulator` / `mt6315_7-regulator` / `spmi-pmic-debug` (MT6319)**, `mt6373_regulator_driver`, `mt6375_adc_channels`, `mt6685_adc2volt`, `mt6338_InitSetting` | `mt6363`, `mt6319_6`/`mt6319_7`, `mt6373`, `mt6375` (`-adc`/`-chg`/`-tcpc`/`-gauge`) |
+| **9. Mali-G710 MC10 `r32p1` (CSF) & GPU 栈** | `mali_kbase_mt6983`, `kbase_csf_scheduler_init`, 12 个 debugfs 对象, `mali_mgm`, `mali_prot_alloc`, `gpufreq_bringup`, `gpudfd`, `gpueb`, `ged_init` | `compatible = "mediatek,mali", "arm,mali-valhall"` |
 | **10. 触摸 (`L2m_fts_spi` + `xiaomi-touch`)** | `fts_probe`, `xiaomi_touch_dev` | `compatible = "st,spi"`, `"xiaomi-touch"` |
-| **11. TEE 安全栈** | `__initcall__kmod_isee__..._teei_client_init6`, `mc_user_init`, `KREE_TeeServiceCall`, `trusted_mem_api_alloc`, `masp_boot_init` | `compatible = "microtrust,utos"`, `"microtrust,tester-v1"` |
-| **12. USB / ADB / 快充栈** | `mtu3_driver`, `mtk_xsphy_probe`, `mt6375_tcpc_driver`, `mtk_charger_probe`, `fg_driver_init6` (`bq28z610`), `sc8561_check_charge_enabled`, `xmusb350_attr_group`, `pdm_attr_group`, `qcm_driver_init6` | `mt6983-mtu3`, `mt6375-tcpc`, `bq28z610`, `sc8561_master`, `pd_cp_manager` |
-| **13. UFS / 按键 / DMA-BUF / 温控** | `ufs_mtk_pltform`, `kpd_pdrv`, `mtk_mm_heap_create6`, `lvts_probe`, `mi_thermal_dev` | `mtk_dmabufheap`, `mt6363-keys`, `mt6375-charger-cooler` |
+| **11. TEE 安全栈** | `teei_client_init` (`isee`), `mc_user_init`, `KREE_TeeServiceCall`, **`android,trusty-gz-log-v1` (`gz-log`)**, `trusted_mem_api_alloc`, `masp_boot_init` | `compatible = "microtrust,utos"`, `"android,trusty-gz-log-v1"` |
+| **12. USB / ADB / 快充栈** | `mtu3_driver`, `mtk_xsphy_probe`, `mt6375_tcpc_driver`, `mtk_charger_probe`, `bq28z610`, `sc8561`, `xmusb350`, `pd_cp_manager`, `qc_cp_manager` | `mt6983-mtu3`, `mt6375-tcpc`, `bq28z610`, `sc8561_master`, `pd_cp_manager` |
+| **13. UFS / 按键 / DMA-BUF / 温控** | `ufs_mtk_pltform`, `kpd_pdrv`, `mtk_mm_heap_create`, `lvts_probe`, `mi_thermal_dev` | `mtk_dmabufheap`, `mt6363-keys`, `mt6375-charger-cooler` |
+| **14. Android Built-in 核心组件** | **`CONFIG_ZRAM=y` + `CONFIG_ZSMALLOC=y`**, **`CONFIG_INCREMENTAL_FS=y`**, **`CONFIG_TCP_CONG_BBR=y`**, `CONFIG_PSTORE_RAM=y` | `/dev/block/zram0`、`incfs`、BBR 拥塞控制全部开箱内置 |
 
 ---
 
@@ -104,51 +101,63 @@
 | **3. ARM64 KASLR GOT/PLT 断言失败** | [leds-mtk-disp.c](../drivers/leds/leds-mtk-disp.c) | 未定义的 `__weak _gate_ic_backlight_set` 在 `vmlinux.lds.S` 中触发 `Unexpected GOT/PLT entries detected!`；提供默认空实现 `__weak int _gate_ic_backlight_set(unsigned int brightness) { return 0; }`，同时允许 gateic 驱动强符号覆盖。 |
 | **4. Phase-2 可选外设弱符号桩 (7 处)** | [mtk-gki-compat.c](../drivers/misc/mediatek/gki-compat/mtk-gki-compat.c#L105-L162) | 为 Phase-1 暂未引入的 Modem CCCI（`exec_ccci_kern_func_by_md_id`）、AudioDSP（`is_adsp_feature_in_active`）、3-way semaphore（`register/unregister_3way_semaphore_notifier`）、Camera CCU（`mtk_ccu_rproc_ipc_send` / `mtk_ccu_ipc_register` / `mtk_ccu_rproc_get_inforeg`）提供 `__weak` 桩；Phase-2 合入对应驱动后自动被强符号覆盖，无需二次修改。 |
 | **5. `pahole 1.25` BTF 上限** | [daumier_builtin.config](../arch/arm64/configs/vendor/daumier_builtin.config#L18-L20) | 全部厂商驱动 `=y` 后 `vmlinux` 的 per-CPU 变量数超过 Ubuntu 24.04 自带 `pahole 1.25` 硬编码的 4096 上限；现阶段在 `daumier_builtin.config` 中关闭 `CONFIG_DEBUG_INFO_BTF`（未来转 GKI 模块化或升级 `pahole >= 1.27` 即可重新打开）。 |
+| **6. Built-in Tracepoint 与 `gz-log` 7.3 适配** | [mtk-emi.c](../drivers/interconnect/mediatek/mtk-emi.c#L17-L22)、[gz-log.c](../drivers/misc/mediatek/geniezone/gz-trusty/gz-log.c#L132-L195) | ① `mtk-emi.c` 与 `mtk-dvfsrc-regulator.c` 定义了同名的 `mtk_pm_qos_update_request` tracepoint，内置 `=y` 时通过 `!IS_BUILTIN(CONFIG_REGULATOR_MTK_DVFSRC) \|\| defined(MODULE)` 去重共享同一事件；② `gz-log.c` 内置分支原使用 Linux 5.10 已移除的 `rmem->fdt_node` / 旧版 `RESERVEDMEM_OF_DECLARE`，改为统一调用 Linux 7.3 标准 `of_reserved_mem_lookup()` 路径 `gz_log_find_mblock()`。 |
+
+### 4.3 上机前全量 DTB 审计补全（P0/P1 修复）
+
+在首次实机刷入前，通过反编译 `mt6983.dtb` 与 `out/vmlinux` 逐节点交叉比对并结合 `SetsuNeko/MTK_kernel_modules (daumier-s-oss)` 核验，补齐了以下关键缺口：
+
+1. **DVFSRC EMI Interconnect + DRAM Devfreq（防 DRM / MMQOS 永久 defer）**：补入 [mtk-emi.c](../drivers/interconnect/mediatek/mtk-emi.c)（原生支持 `"mediatek,mt6983-dvfsrc"` 且含 UBSAN `num_nodes` 修复）与 [mtk-dvfsrc-devfreq.c](../drivers/devfreq/mtk-dvfsrc-devfreq.c)，使 `mt6983.dts` 中 `mmqos` 依赖的 `&dvfsrc` interconnect provider 正常就绪。
+2. **MT6319 副 PMIC 供电轨（`CONFIG_REGULATOR_MT6315=y`）**：将上游原版 `mt6315-regulator.c` 替换为 MTK vendor 版 [mt6315-regulator.c](../drivers/regulator/mt6315-regulator.c) + [mtk-extbuck-debug.c](../drivers/regulator/mtk-extbuck-debug.c) + [mt6315-regulator.h](../include/linux/regulator/mt6315-regulator.h)，补齐 `mt6319_6`/`mt6319_7`（供 VMM 调压与大核集群供电）。
+3. **Android Built-in 必需组件提升为 `=y`**：将 `gki_defconfig` 默认为 `=m` 的 `CONFIG_ZRAM`、`CONFIG_ZSMALLOC`、`CONFIG_INCREMENTAL_FS`、`CONFIG_TCP_CONG_BBR` 提升为 `=y`，保障首轮启动 `/dev/block/zram0` 与 `incfs` 开箱可用。
+4. **TOPRGU `reboot-mode` 与调试日志**：开启 `CONFIG_SYSCON_REBOOT_MODE=y`（保障 `adb reboot bootloader/recovery` 正确写 TOPRGU 标志）、`CONFIG_MTK_DBGTOP=y`、`CONFIG_MTK_GZ_LOG=y`。
+5. **MT6983 SCPSYS 域命名对齐**：在 [mtk-scpsys.c](../drivers/soc/mediatek/mtk-scpsys.c#L134-L139) 的 `scpsys_release_on[]` 中补齐 MT6983 的 `"vdec0"` / `"vdec1"` 电源域名。
+6. **UBSAN Trap 零雷区确认**：在 `CONFIG_UBSAN_BOUNDS=y` + `CONFIG_UBSAN_TRAP=y` 下完成全部 Phase-1 驱动的 `[0];` 柔性数组扫描，确认 0 处残留越界陷阱。
 
 ---
 
 ## 5. 一键复现构建方式
 
-仓库根目录已提供可复现脚本 [build_daumier.sh](../build_daumier.sh)：
+仓库根目录已提供可复现脚本 [build_daumier.sh](../build_daumier.sh) 与独立 LKM 脚本 [ksu-7.3/build_ksu.sh](../ksu-7.3/build_ksu.sh)：
 
 ```bash
-cd /home/antigravity/android_kernel_xiaomi_mt6983-android18-7.3
 ./build_daumier.sh
+./ksu-7.3/build_ksu.sh
 ```
 
 > [!TIP]
 > 增量重编译时务必与首次编译保持一致的 `CC` 参数（`build_daumier.sh` 默认开启 `USE_CCACHE=1`，即 `CC="ccache clang"`），否则 Kbuild 会检测到 `.o.cmd` 命令行变化而触发全量重编。如果只想快速增量编译，直接执行：
 > ```bash
-> make -C /home/antigravity/android_kernel_xiaomi_mt6983-android18-7.3 \
->      O=/home/antigravity/android_kernel_xiaomi_mt6983-android18-7.3/out \
->      ARCH=arm64 LLVM=1 LLVM_IAS=1 CC="ccache clang" -j$(nproc) \
->      Image.gz vendor/mediatek/mt6983.dtb vendor/mediatek/daumier.dtbo
+> make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 CC="ccache clang" -j$(nproc) \
+>      Image Image.gz vendor/mediatek/mt6983.dtb
 > ```
 
 ---
 
-## 6. 后天真机刷机与分级点亮验证手册
+## 6. 真机刷机与分级点亮验证手册
 
-### 6.1 刷机前必看：关于 `daumier.dtbo` 与 `cust/daumier.dtsi`
+### 6.1 刷机前必看：只动 `boot.img` 与 `vendor_boot.img`，不动 `dtbo.img`
 
 > [!WARNING]
-> [cust/daumier.dtsi](../arch/arm64/boot/dts/vendor/mediatek/cust/daumier.dtsi) 目前为占位文件（MTK 原厂构建时由闭源 SP DrvGen 工具从 `.dws` 生成 `gpio_usage_mapping` / `CLK_BUF` / ADC / SIM 热插拔配置）。
-> - **首轮上机强烈建议**：保留原厂 `dtbo.img` 分区不动，**先只替换 `boot.img`（或 `vendor_boot` 内 DTB + `boot.img` 内 `Image.gz`）**，确认内核基础启动、ADB、SPMI/PMIC、GCE、DRM、GPU、Touch、TEE 状态。
-> - **若需刷入自编译 `daumier.dtbo`**：先用 `dtc -I dtb -O dts` 反编译原厂 `dtbo.img`，把其中的 DrvGen 段落提取并填入 [cust/daumier.dtsi](../arch/arm64/boot/dts/vendor/mediatek/cust/daumier.dtsi) 后重新执行 `./build_daumier.sh`。
-> - **关于现有 `vendor_dlkm` / `vendor_ramdisk` 旧 `.ko`**：因为本镜像为全量 Built-in (`=y`)，上机测试时如 `vendor_ramdisk` 或 `vendor_dlkm` 里仍残留旧 5.10 `.ko` 模块，加载器会因 vermagic 不匹配跳过它们，不会覆盖内置驱动；但建议保留一份可回退的 `boot_v68.img` / 原厂 `boot.img` 做 A/B 保底。
+> 受 MTK AVB/校验分区约束，**当前阶段不修改 `dtbo.img`**（[cust/daumier.dtsi](../arch/arm64/boot/dts/vendor/mediatek/cust/daumier.dtsi) 仅为源码树构建占位）：
+> - **`boot.img`**：将 kernel 替换为 `out/arch/arm64/boot/Image`（优先，或按原厂 `boot.img` 格式替换为 `Image.gz`）。
+> - **`vendor_boot.img`**：将基础 DTB 替换为 `out/arch/arm64/boot/dts/vendor/mediatek/mt6983.dtb`（编译时带 `-@`，含 744 个 `/__symbols__`，供 LK 直接叠加原厂 `dtbo.img`）。
+> - **KernelSU（可选）**：按需将 `ksu-7.3/out/android18-7.3_kernelsu.ko` 注入 `boot.img` / `init_boot.img`。
+> - **关于旧 `vendor_dlkm` / `vendor_ramdisk` 模块**：本镜像为全量 Built-in (`=y`)，旧 5.10 `.ko` 会因 vermagic 不匹配被自动跳过，不会覆盖内置驱动；但务必保留一份可回退的保底 `boot.img` / `vendor_boot.img`。
 
 ### 6.2 真机 7 级里程碑检查命令（接通 ADB 后逐级核验）
 
 ```bash
-# Level 1: 确认内核版本、USB/ADB、UFS 与 0 fatal panic
+# Level 1: 确认内核版本、USB/ADB、UFS、ZRAM 与 0 fatal panic
 adb shell uname -a
+adb shell ls -l /dev/block/zram0
 adb shell "dmesg | grep -E 'Linux version|mtu3|ufs-mtk|BUG:|Oops|Unable to handle'"
 
-# Level 2: 确认核心 SoC、SPMI PMIF (含虚拟 EINT 243)、MT6363/MT6373/MT6375 PMIC
-adb shell "dmesg | grep -iE 'scpsys|pinctrl-mt6983|mt6373-pinctrl|spmi|mt6363|mt6373|mt6375'"
+# Level 2: 确认核心 SoC、SPMI PMIF (含虚拟 EINT 243)、MT6363/MT6319/MT6373/MT6375 PMIC 与 reboot-mode
+adb shell "dmesg | grep -iE 'scpsys|pinctrl-mt6983|mt6373-pinctrl|spmi|mt6363|mt6315|mt6373|mt6375|reboot-mode'"
 
-# Level 3: 确认 IOMMU / SMI / MMQOS 与【真 GCE/CMDQ】无 -517 / 无 mtk_iova_map 崩溃
-adb shell "dmesg | grep -iE 'mtk-iommu|mtk-smi|mmqos|cmdq|gce|mtk_iova_map'"
+# Level 3: 确认 DVFSRC EMI Interconnect / IOMMU / SMI / MMQOS 与【真 GCE/CMDQ】无 -517 / 无 mtk_iova_map 崩溃
+adb shell "dmesg | grep -iE 'dvfsrc|emi-icc|mtk-iommu|mtk-smi|mmqos|cmdq|gce|mtk_iova_map'"
 
 # Level 4: 确认 DRM 完整绑定、/dev/dri/card0 出现、L2M 2K LTPO 面板与背光就绪
 adb shell ls -l /dev/dri/
@@ -163,15 +172,15 @@ adb shell "dumpsys SurfaceFlinger | head -n 40"
 adb shell "getevent -lp | grep -E 'add device|name:'"
 adb shell "dmesg | grep -iE 'fts|xiaomi-touch|st,spi'"
 
-# Level 7: 确认 Microtrust TEEI v400 / GenieZone / Trusted Mem 启动
+# Level 7: 确认 Microtrust TEEI v400 / GenieZone / gz_log / Trusted Mem 启动
 adb shell ls -l /dev/teei_* /dev/t-base-tui /dev/gz_* 2>/dev/null
-adb shell "dmesg | grep -iE 'teei|isee|mobicore|geniezone|kree|trusted_mem'"
+adb shell "dmesg | grep -iE 'teei|isee|mobicore|geniezone|gz_log|kree|trusted_mem'"
 ```
 
 ### 6.3 若遇到真机卡点的快速定位建议
 
 1. **卡在无 ADB**：检查 `pstore`（`/sys/fs/pstore/console-ramoops-0`）或回退保底镜像看上一轮 ramoops；优先排查 `vendor_boot` 内 DTB 与内核是否匹配、以及原厂 `dtbo` 是否与 `mt6983.dtb` 冲突。
-2. **有 ADB 但 `/dev/dri/card0` 未出现**：直接执行 `cat /sys/kernel/debug/devices_deferred`，查看具体是哪个 component（如 `mipi-tx`、`cmdq`、`iommu`、`panel-l2m`、`mmsys`）停在 `-EPROBE_DEFER`。
+2. **有 ADB 但 `/dev/dri/card0` 未出现**：直接执行 `cat /sys/kernel/debug/devices_deferred`，查看具体是哪个 component（如 `dvfsrc`/`mmqos`、`mipi-tx`、`cmdq`、`iommu`、`panel-l2m`、`mmsys`）停在 `-EPROBE_DEFER`。
 3. **DRM 已绑定但黑屏/背光不亮**：查看 `dmesg | grep -iE 'vibr|vaud18|l2m|first_enable|cmdq'` 确认 VCI/VDDI 投票、TE 信号及 CMDQ trigger loop 是否正常跑通。
 4. **进桌面但画面花屏/SurfaceFlinger 重启**：检查 `logcat -b main -d | grep -iE 'mali|gralloc|hwcomposer|SurfaceFlinger|dmabuf'`，确认 `r32p1` 与 `mtk_mm` DMA-BUF heap 节点权限及 SELinux 规则。
 
@@ -179,5 +188,6 @@ adb shell "dmesg | grep -iE 'teei|isee|mobicore|geniezone|kree|trusted_mem'"
 
 ## 7. 后续阶段路线图（真机点亮进系统之后）
 
-- **Phase 2（外设全功能补齐）**：在当前稳定进系统基线上，逐步合入音频（ASoC / AudioDSP，自动替换 `is_adsp_feature_in_active` 弱桩）、相机（ISP/CCU/Sensor，自动替换 `mtk_ccu_*` 弱桩）、基带 Modem（CCCI，自动替换 `exec_ccci_kern_func_by_md_id` 弱桩）、Wi-Fi/BT/GPS（ConnSys）、指纹、NFC 与振动马达。
-- **Phase 3（GKI 模块化拆分，按你后续规划决定）**：将厂商驱动逐步从 `=y` 迁回 `=m` 并整理 `vendor_ramdisk` / `vendor_dlkm` `modules.load` 依赖序；拆分后 `vmlinux` per-CPU 变量数会大幅下降，届时可直接恢复 `CONFIG_DEBUG_INFO_BTF=y`，并按需评估是否同步升级用户态 `libGLES_mali.so` + 内核 Mali `r54p1`。
+- **Phase 2（外设全功能补齐）**：在当前稳定进系统基线上，逐步合入无线连接（已可由 `xaga-7.3` 的 7.3 通用层 + `SetsuNeko/MTK_kernel_modules (daumier-s-oss)` 的 MT6983 平台层拼装 `conninfra` / Wi-Fi `gen4m` / BT `mt66xx` / GPS / `connfem`）、音频（ASoC / AudioDSP / `cs35l41`，自动替换 `is_adsp_feature_in_active` 弱桩）、相机（ISP/CCU/Sensor，自动替换 `mtk_ccu_*` 弱桩）、基带 Modem（CCCI，自动替换 `exec_ccci_kern_func_by_md_id` 弱桩）、指纹、NFC 与振动马达。
+- **Phase 3（GKI 模块化拆分与 Vulkan 1.3 扩展）**：将厂商驱动逐步从 `=y` 迁回 `=m` 并整理 `vendor_ramdisk` / `vendor_dlkm` `modules.load` 依赖序；拆分后可直接恢复 `CONFIG_DEBUG_INFO_BTF=y`，并按需启用 [`gpu-up/`](../gpu-up/README.md) 中的 Mali-G710 `r54p1-11eac0`（Vulkan 1.3）实验包 + 配套用户态 `libGLES_mali.so`。
+

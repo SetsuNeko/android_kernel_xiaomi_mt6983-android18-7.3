@@ -7,22 +7,25 @@
 >   - `Hyperos-7.3` 分支（`HEAD = 0ba164fb`，2026-12-18，再 +3 commits）
 > - **参考库 B（`daumier` 硬件与 5.10 BSP 权威来源）**：`SetsuNeko/Xiaomi_Kernel_OpenSource`
 >   - `daumier-s-oss` 分支（`HEAD = 1029f17b`，2023-05-06，小米 12 Pro 天玑版 / `daumier` / L2M，Linux 5.10.81）
+> - **参考库 C（`daumier` 树外 MTK 模块权威来源，新增）**：`SetsuNeko/MTK_kernel_modules`
+>   - `daumier-s-oss` 分支（提供原厂 Mali-G710 `r32p1` `platform/mt6983` 对照校验、完整 MT6983 连接性平台层 `conninfra/platform/mt6983/` + `wlan/core/gen4m/os/linux/plat/mt6983/` + `bt/mt66xx/include/btif/platform_mt6983.h` + `connfem` + `gps` + `fmradio`）
 >
-> **用途**：在**从干净的 ACK `android18-7.3` 起步**的前提下，为你提供“哪些上游 ACK 文件需要打最小胶水补丁、哪些 MTK 共享驱动可直接借鉴 `xaga-7.3` 的 7.3 适配成果、哪些 `daumier`/MT6983 专属代码与 DTS 以 `daumier-s-oss` 为准、以及如何一步到位绕过 `xaga-7.3` 早期走过的弯路”的完整工程对照。
+> **用途**：在**从干净的 ACK `android18-7.3` 起步**的前提下，为你提供“哪些上游 ACK 文件需要打最小胶水补丁、哪些 MTK 共享驱动可直接借鉴 `xaga-7.3` 的 7.3 适配成果、哪些 `daumier`/MT6983 专属代码与 DTS 以 `daumier-s-oss`（及 `MTK_kernel_modules`）为准、以及如何一步到位绕过 `xaga-7.3` 早期走过的弯路”的完整工程对照。
 
 ---
 
-## 核心战略与双参考库分工（先读这里）
+## 核心战略与参考库分工（先读这里）
 
 > [!IMPORTANT]
 > **采用干净 ACK `android18-7.3` 起步的核心优势**：
 > 1. **零脏代码包袱**：避免像 `xaga-7.3` 那样在初始提交 `d0addeb9` 一口气导入 7,047 个 5.10 联合树文件（夹杂大量 MT6853/MT6873/MT6895/L16/L11/PLATO `supply_new` 等无关代码）。
 > 2. **直接跳过弯路，一步到位 Pure GKI**：`xaga-7.3` 早期曾引入 ~900 项 `5.10-parity` 核心配置并直接修改 `kernel/compat.c`、`flush.c`、`v4l2-core`，后期才在 `31cc89f8` / `73dab9d0` / `b03fc0de` 辛苦重构回退。从干净 ACK 起步可以直接从 Day 1 按最终形态落地 **Pure Vendor Overlay + `mtk-gki-compat.ko` + `camsys` 无侵入 V4L2 适配**。
-> 3. **双参考库精确分工**：
+> 3. **三参考库精确分工**：
 >    - **看“硬件是什么” -> 查 `daumier-s-oss`**：DTS 节点/引脚/供电/OPP、`mikrn_daumier_defconfig`、`panel-l2m`、`daumier*` 传感器、`mt6983` & `mt6373` & `mt6338` 原始平台定义。
+>    - **看“树外 GPU / MT6983 连接性平台源码” -> 查 `MTK_kernel_modules (daumier-s-oss)`**：已核验其 `gpu/gpu_mali/mali_valhall/mali-r32p1/.../platform/mt6983/` 与本仓库 Phase-1 内置 Mali `r32p1` **0 差异**；同时补齐了此前缺失的 MT6983 `conninfra` / `wlan/gen4m`（含小米 ARP/扫描定制） / `bt` / `gps` / `connfem` 完整平台层源码。
 >    - **看“怎么在 ACK 7.3 上跑起来” -> 查 `xaga-7.3`**：Kbuild/DTBO 胶水、上游 ACK 最小侵入补丁集、已适配 7.3 的 MTK 公共驱动与小米外设驱动、Mali `r54p1` / ISP7.1 / `Hyperos-7.3` 模块化方案，以及全部 155 个实机排坑提交。
 
-为了量化两个参考库的“可直接借鉴度”，我们对两仓中 **327 个与 `mt6983` / `daumier` / `l2m` 强相关的核心文件**做了逐文件哈希审计：
+为了量化两个核心内核参考库的“可直接借鉴度”，我们对两仓中 **327 个与 `mt6983` / `daumier` / `l2m` 强相关的核心文件**做了逐文件哈希审计：
 
 | 文件状态类别（参考库 A vs 参考库 B） | 文件数 | 占比 | 对“干净 ACK 起步”的实际价值 |
 | :--- | ---: | ---: | :--- |
@@ -30,9 +33,9 @@
 | **两仓字节完全一致（尚未在 7.3 上编过）** | **161** | 49.2% | 无论从哪边取都还是 5.10 原始代码（如 `mtk-scpsys-mt6983.c`、`pinctrl-mt6983.c`、`mt6373-regulator.c`、`lpm/mt6983`、`daumier*` 传感器、`mt6983` 音频其余文件），迁入干净 ACK 后需按第 6 章规则自行完成 7.3 编译与 API 适配 |
 | **仅在 `daumier-s-oss` 存在、参考库 A 缺失** | **62** | 19.0% | 必须从 `daumier-s-oss` 提取或新建，核心仅 5 类：① `daumier` 专属 DTS/DTSI；② `panel-l2m-38-0a-0a-dsc-cmd.c`；③ Mali `platform/mt6983` 胶水；④ `daumier` 配置参考；⑤ `drivers/misc/plaid/`（可选） |
 
-> [!CAUTION]
-> **全篇头号外部阻塞项（双参考库均缺失）**：
-> `daumier-s-oss` 的连接性驱动（Wi-Fi / BT / GPS / FM / `conninfra`）属于原厂树外模块（`CONFIG_EXT_MODULES`），**并不在 `daumier-s-oss` 仓库内**；而 `xaga-7.3` 虽然已将连接性全家桶内联到 `drivers/misc/mediatek/connectivity/` 并适配了 7.3，但其 `conninfra/platform/` 目录**仅包含 `mt6879`、`mt6885`、`mt6893`、`mt6895`，缺少 `mt6983`**（同时 `bt/mt66xx/include/btif/` 仅含 `platform_mt6895.h`）。向干净 ACK 移植 `daumier` 时，必须额外从外部获取 MT6983 的 `conninfra`（及 BT 平台头文件）源码。详见第 5.9 节。
+> [!TIP]
+> **原外部阻塞项已解除（新增参考库 C：`SetsuNeko/MTK_kernel_modules` `daumier-s-oss`）**：
+> 此前 `daumier-s-oss` 主仓库缺少的 MT6983 树外连接性源码，现已由 `SetsuNeko/MTK_kernel_modules (daumier-s-oss)` 完整补齐，涵盖 `connectivity/conninfra/platform/mt6983/*`、`connectivity/wlan/core/gen4m/os/linux/plat/mt6983/*`（含小米 `config.h`/`gl_init.c` ARP 与扫描定制）、`connectivity/bt/mt66xx/include/btif/platform_mt6983.h`、`connectivity/gps/` 与 `connectivity/connfem/`。Phase 2 接入时只需以 `xaga-7.3` 已适配 7.3 的连接性通用层为骨架，合入参考库 C 的 `mt6983` 平台层即可（详见第 5.9 节）。注：参考库 C 中的 `fpsgo_cus` / `msync2_frd_cus` 含 5.10 预编译闭源 `.o`，不可链接进 7.3，性能调度请改用 `Hyperos-7.3` 开源 FPSGO v3 + XGF。
 
 ---
 
@@ -543,16 +546,16 @@ CONFIG_XAGA_CORE_CTL=m
 
 ---
 
-### 5.9 连接性子系统（Wi-Fi / BT / GPS / FM / 基带） 🔴【头号阻塞项】
+### 5.9 连接性子系统（Wi-Fi / BT / GPS / FM / 基带） 🟢【已由参考库 C 补齐源码】
 
-这是整个移植中**唯一无法单靠这两个仓库直接凑齐源码**的部分，必须提前准备：
+此前仅靠参考库 A + B 缺失的 MT6983 连接性平台源码，现已由新增参考库 C（[`SetsuNeko/MTK_kernel_modules`](https://github.com/SetsuNeko/MTK_kernel_modules/tree/daumier-s-oss) `daumier-s-oss` 分支）完整补齐。Phase 2 接入时以 `xaga-7.3` 的 7.3 通用层为骨架、直接叠加参考库 C 的 MT6983 平台层即可：
 
-| 模块 | `xaga-7.3` 现状 | 对 `daumier`（MT6983）的适配缺口与解决方案 |
+| 模块 | `xaga-7.3` 现状 | `daumier`（MT6983）源码拼装与适配方案 |
 | :--- | :--- | :--- |
-| **`conninfra`** | `drivers/misc/mediatek/connectivity/conninfra/platform/` 仅有 `mt6879` / `mt6885` / `mt6893` / `mt6895`，**无 `mt6983`** | **🔴 必须补齐 `conninfra/platform/mt6983/`**（含 `CODA/*.h`、`mt6983.c`、`mt6983_pos.c`、`mt6983_pmic.c`、`mt6983_emi.c`、`mt6983_consys_reg.c`、`mt6983_coredump.c` 等），以及在 `conninfra/Makefile`、`consys_hw_plat_data.c` 注册 `MT6983`（Chip ID `0x6983`）。**源码来源**：从开源的 MT6983 `connectivity/conninfra` 仓库获取（如 MiCode `MTK_kernel_device_modules` / `matisse-s-oss` 外部模块 / 其他天玑 9000 设备开源内核），再套用 `xaga-7.3` 提交 `c3e7d540` 的 7.3 API 补丁。 |
-| **Wi-Fi `gen4m`** | 已支持 `soc7_0`（`CONNAC2X 2x2`），已修复 7.3 NAN wiphy 锁死（`8b401b66`）、SSID 长度拷贝（`ef5953ee`）、UBSAN 柔性数组陷阱（`2fcfe58e`、`dbd93ded`） | **🟡 仅需改构建开关**：`connectivity/Makefile` 中 `obj-$(CONFIG_MTK_COMBO_CHIP_CONSYS_6895) += wlan/core/gen4m/` 需增加 `CONSYS_6983`；`wlan/core/gen4m/Makefile` 中将 `6983` 映射到对应的 `MTK_COMBO_CHIP`（`soc7_0` / CONNAC2X，核对 `daumier` `mt6983.dts` `&wifi` 及原厂固件名 `WIFI_RAM_CODE_soc7_0_*`）。 |
-| **Bluetooth `mt66xx/btif`** | `drivers/misc/mediatek/connectivity/bt/mt66xx/include/btif/` 仅有 `platform_mt6895.h`；已于 `32d4639c` 恢复纯 5.10 vendor BT 驱动 | **🔴 需补充 `platform_mt6983.h`**（与 `conninfra/platform/mt6983` 同源获取），并检查 `bt/mt66xx/btif/Makefile` 的 `BT_PLATFORM=6983` 分支。 |
-| **GPS (`data_link`)** | 已按 `0e36a70e` 模块化并修复 `25bc9f6a` IRQ 获取；包含 `v010` / `v030` / `v050` 平台代码 | **🟡 核对 MT6983 使用 `v050`（或对应 `data_link` 版本）与 EMI/IRQ 映射**，验证 `gps_drv_dl_v050.ko` probe。 |
+| **`conninfra`** | `drivers/misc/mediatek/connectivity/conninfra/platform/` 仅有 `mt6879` / `mt6885` / `mt6893` / `mt6895`，**无 `mt6983`** | **🟢 源码已就绪**：直接从参考库 C 取 `connectivity/conninfra/platform/mt6983/`（含 `mt6983.c`、`mt6983_pos.c`、`mt6983_pmic.c`、`mt6983_emi.c`、`mt6983_consys_reg.c`、`mt6983_coredump.c` 及头文件），在 `conninfra/Makefile`、`consys_hw_plat_data.c` 注册 `MT6983`（Chip ID `0x6983`），套用 `xaga-7.3` 提交 `c3e7d540` 的 7.3 API 适配。 |
+| **Wi-Fi `gen4m`** | 已支持 `soc7_0`（`CONNAC2X 2x2`），已修复 7.3 NAN wiphy 锁死（`8b401b66`）、SSID 长度拷贝（`ef5953ee`）、UBSAN 柔性数组陷阱（`2fcfe58e`、`dbd93ded`） | **🟢 平台层与小米定制已就绪**：从参考库 C 迁入 `connectivity/wlan/core/gen4m/os/linux/plat/mt6983/`，并按需合并 `config.h`/`gl_init.c` 中的小米 ARP/扫描扩展（`CFG_SUPPORT_SCAN_EXT_FLAG` 等）；在 `connectivity/Makefile` 增加 `CONSYS_6983` 分支。 |
+| **Bluetooth `mt66xx/btif`** | `drivers/misc/mediatek/connectivity/bt/mt66xx/include/btif/` 仅有 `platform_mt6895.h`；已于 `32d4639c` 恢复纯 5.10 vendor BT 驱动 | **🟢 源码已就绪**：从参考库 C 迁入 `connectivity/bt/mt66xx/include/btif/platform_mt6983.h`，并打开 `bt/mt66xx/btif/Makefile` 的 `BT_PLATFORM=6983` 分支。 |
+| **GPS (`data_link`)** | 已按 `0e36a70e` 模块化并修复 `25bc9f6a` IRQ 获取；包含 `v010` / `v030` / `v050` 平台代码 | **🟡 核对 MT6983 使用 `v050`（或对照参考库 C `connectivity/gps/data_link` 配置）与 EMI/IRQ 映射**，验证 `gps_drv_dl_v050` probe。 |
 | **Modem (`ccci` / `ccmni`)** | 已完整适配 7.3（`07e43880`），并修复 `57c99b7c`（7.3 `sysctl` 改动静默禁用移动数据通路的隐蔽大坑！） | **🟢 高度通用**，确认 `mt6983.dts` 基带共享内存与 `ccci` 平台配置匹配即可直接复用。 |
 
 ---

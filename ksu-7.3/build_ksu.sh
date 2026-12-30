@@ -26,8 +26,8 @@ if [[ "$USE_CCACHE" == "1" ]] && command -v ccache >/dev/null 2>&1; then
     MAKE_ARGS+=("CC=ccache clang")
 fi
 
-# 1. Ensure out/scripts/module.lds and UAPI headers (for preinit/runner.elf) exist
-if [[ ! -f "$OUT_DIR/scripts/module.lds" ]]; then
+# 1. Ensure out/scripts/module.lds and UAPI headers (for preinit/runner.elf) exist and are up to date
+if [[ ! -f "$OUT_DIR/scripts/module.lds" || "$OUT_DIR/include/config/auto.conf" -nt "$OUT_DIR/scripts/module.lds" ]]; then
     echo "==> Running modules_prepare to generate scripts/module.lds"
     make -C "$KERNEL_DIR" O="$OUT_DIR" "${MAKE_ARGS[@]}" modules_prepare
 fi
@@ -51,8 +51,8 @@ cleanup() {
 trap cleanup EXIT
 
 echo "==> Building KernelSU LKM (kernelsu.ko, KSU_VERSION=$KSU_VERSION)"
+rm -rf "$KSU_OUT"
 mkdir -p "$KSU_OUT"
-rm -f "$KSU_OUT/kernelsu.ko" "$KSU_OUT/kernelsu.mod.c" "$KSU_OUT/kernelsu.mod.o"
 
 make -C "$OUT_DIR" \
     M="$KSU_DIR/kernel" \
