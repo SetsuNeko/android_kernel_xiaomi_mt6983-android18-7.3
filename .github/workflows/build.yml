@@ -27,10 +27,24 @@ jobs:
     timeout-minutes: 90
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 1
+      - name: Checkout repository (SHA-256 compatible)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          OBJ_FMT=sha1
+          if [ "${#GITHUB_SHA}" -eq 64 ]; then
+            OBJ_FMT=sha256
+          fi
+          git init --object-format="$OBJ_FMT" .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          AUTH=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          git -c protocol.version=2 -c http.extraheader="AUTHORIZATION: basic ${AUTH}" \
+            fetch --no-tags --depth=1 origin "${GITHUB_SHA}" || \
+          git -c protocol.version=2 -c http.extraheader="AUTHORIZATION: basic ${AUTH}" \
+            fetch --no-tags --depth=1 origin "${GITHUB_REF}"
+          git checkout --detach FETCH_HEAD
+          git log -1 --oneline
 
       - name: Install build toolchain & dependencies
         run: |
