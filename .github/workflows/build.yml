@@ -68,7 +68,7 @@ jobs:
             daumier-ccache-${{ runner.os }}-${{ hashFiles('arch/arm64/configs/gki_defconfig', 'arch/arm64/configs/vendor/daumier_builtin.config') }}-
             daumier-ccache-${{ runner.os }}-
 
-      - name: Build Image.gz and mt6983.dtb
+      - name: Build Image, Image.gz and mt6983.dtb
         env:
           USE_CCACHE: ${{ (github.event_name != 'workflow_dispatch' || inputs.use_ccache == true) && '1' || '0' }}
         run: |
@@ -78,14 +78,24 @@ jobs:
           ./build_daumier.sh
           ccache -s || true
 
+      - name: Build & verify KernelSU v3 LKM (android18-7.3_kernelsu.ko)
+        env:
+          USE_CCACHE: ${{ (github.event_name != 'workflow_dispatch' || inputs.use_ccache == true) && '1' || '0' }}
+        run: |
+          chmod +x ksu-7.3/build_ksu.sh
+          ./ksu-7.3/build_ksu.sh
+
       - name: Verify vmlinux symbols, DTB __symbols__ & generate checksums
         run: |
           set -eu
           VMLINUX=out/vmlinux
-          IMG=out/arch/arm64/boot/Image.gz
+          IMG_RAW=out/arch/arm64/boot/Image
+          IMG_GZ=out/arch/arm64/boot/Image.gz
           DTB=out/arch/arm64/boot/dts/vendor/mediatek/mt6983.dtb
+          KSU_KO=ksu-7.3/out/android18-7.3_kernelsu.ko
 
           BANNER=$(strings "$VMLINUX" | grep -m 1 "^Linux version " || true)
+          KSU_VERMAGIC=$(modinfo -F vermagic "$KSU_KO")
           llvm-nm --defined-only "$VMLINUX" > /tmp/vmlinux_syms.txt
           SYM_COUNT=$(wc -l < /tmp/vmlinux_syms.txt)
           DTB_SYMS=$(fdtget -p "$DTB" /__symbols__ | wc -l)
@@ -105,18 +115,22 @@ jobs:
           done
           rm -f /tmp/vmlinux_syms.txt
 
+          cp "$KSU_KO" out/android18-7.3_kernelsu.ko
           (cd out && sha256sum \
+            arch/arm64/boot/Image \
             arch/arm64/boot/Image.gz \
-            arch/arm64/boot/dts/vendor/mediatek/mt6983.dtb) > out/SHA256SUMS.txt
+            arch/arm64/boot/dts/vendor/mediatek/mt6983.dtb \
+            android18-7.3_kernelsu.ko) > out/SHA256SUMS.txt
 
           cat > out/build_summary.txt <<EOF
           Commit:       ${GITHUB_SHA}
           Branch:       ${GITHUB_REF_NAME}
           Banner:       ${BANNER}
+          KSU vermagic: ${KSU_VERMAGIC}
           vmlinux syms: ${SYM_COUNT}
           DTB symbols:  ${DTB_SYMS}
           Files:
-          $(ls -lh "$IMG" "$DTB")
+          $(ls -lh "$IMG_RAW" "$IMG_GZ" "$DTB" out/android18-7.3_kernelsu.ko)
 
           SHA256:
           $(cat out/SHA256SUMS.txt)
@@ -127,6 +141,7 @@ jobs:
             echo "## Build Summary (\`${GITHUB_SHA:0:10}\`)"
             echo ""
             echo "- **Banner**: \`${BANNER}\`"
+            echo "- **KernelSU LKM vermagic**: \`${KSU_VERMAGIC}\`"
             echo "- **vmlinux defined symbols**: \`${SYM_COUNT}\`"
             echo "- **\`mt6983.dtb\` \`/__symbols__\`**: \`${DTB_SYMS}\` (ready for stock \`dtbo.img\` overlay)"
             echo ""
@@ -135,13 +150,15 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload Image.gz and mt6983.dtb artifacts
+      - name: Upload Image, Image.gz, mt6983.dtb & KernelSU LKM artifacts
         uses: actions/upload-artifact@v4
         with:
           name: daumier-ack7.3-builtin-${{ github.run_number }}-${{ github.sha }}
           retention-days: 14
           path: |
+            out/arch/arm64/boot/Image
             out/arch/arm64/boot/Image.gz
             out/arch/arm64/boot/dts/vendor/mediatek/mt6983.dtb
+            out/android18-7.3_kernelsu.ko
             out/SHA256SUMS.txt
             out/build_summary.txt

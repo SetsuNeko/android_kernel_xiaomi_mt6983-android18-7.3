@@ -36,5 +36,6 @@ make "${MAKE_ARGS[@]}" -j"$JOBS" \
 
 echo "==> Build complete:"
 ls -lh \
+    "$OUT_DIR/arch/arm64/boot/Image" \
     "$OUT_DIR/arch/arm64/boot/Image.gz" \
     "$OUT_DIR/arch/arm64/boot/dts/vendor/mediatek/mt6983.dtb"
