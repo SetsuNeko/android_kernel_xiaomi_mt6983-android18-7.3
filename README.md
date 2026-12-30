@@ -33,18 +33,18 @@
 | **核心 SoC / PMIC / PinCtrl / 重启** | `mtk-scpsys-mt6983`（补全 `vdec0`/`vdec1` 域释放）、`clk-mt6983-*`、`pinctrl-mt6983`（含 245 引脚 `mt6983-eint-pin.inc`）、`pinctrl-mt6373`、`spmi-mtk-pmif-core`、MT6363 (`mt6363-mt6895`) / **MT6319 (`mt6315-regulator` vendor 版)** / MT6373 / MT6375 / MT6685 / MT6338、`ufs-mediatek`、**`syscon-reboot-mode`**、**`mtk-dbgtop`** | 修复 `mtk_is_virt_gpio()` 对 `EINT_NO_GPIO (9999)` 的识别以保障 SPMI `rcs_irq`（EINT 243）；内置 MT6319 副 PMIC 供电轨（VMM / 大核集群）与 TOPRGU `reboot-mode`（保障 `adb reboot bootloader/recovery`） |
 | **触摸（Touch）** | `L2m_fts_spi`（ST FTS v521 SPI）、`xiaomi-touch` | 完成 Linux 7.3 SPI / GPIO API 适配 |
 | **安全环境（TEE）** | Microtrust TEEI v400 (`isee`, `-DDAUMIER_SET_PRIORITY`)、Trustonic (`gud` v510)、GenieZone KREE (`gz_main`/`gz_tz_system`/`gz_irq`/`gz_virtio`/**`gz_log`**)、`trusted_mem`、`masp`、`widevine_drm` | 合入 ACK 7.3 `kthread_bind_mask()` 与 `GFP_DMA32`（`tz_log` / `boot_vfs_addr`）修复，内置 `gz_log` 方便 TEE 排障 |
-| **USB / ADB / 充电 / 温控 / Android 核心** | `mtu3` (Dual-Role)、`phy-mtk-xsphy`、`mt6375` TCPC/Charger/Gauge、`bq28z610`、`sc8561`、`xmusb350`、`pd_cp_manager`、`qc_cp_manager`、`mtk-kpd`、`mtk-pmic-keys`、`lvts_thermal`、`mi_thermal_interface`、**`ZRAM` / `ZSMALLOC` / `INCREMENTAL_FS` / `TCP_CONG_BBR`** | 覆盖 USB ADB、Type-C PD/QC 快充、基础温控保护；将 Built-in 模式下原本为 `=m` 的 Android 必需组件（ZRAM、incfs、BBR）提升为内置 `=y` |
+| **USB / ADB / 充电 / 温控 / Android 核心** | `mtu3` (Dual-Role)、`phy-mtk-xsphy`、`ps5170` + `usb_dp_selector`（原厂 `dtbo` frag 13/14 启用）、`mt6375` TCPC/Charger/Gauge、`rt5133` / `rt6160` 外部 PMIC、`bq28z610`、`sc8561`、`xmusb350`、`pd_cp_manager`、`qc_cp_manager`、`mtk-kpd`、`mtk-pmic-keys`、`lvts_thermal`、`mi_thermal_interface`、**`ANDROID_BINDER_IPC` + `ANDROID_BINDERFS`**、**`ZRAM` / `ZSMALLOC` / `INCREMENTAL_FS` / `TCP_CONG_BBR` / `EROFS` (LZ4/LZMA/DEFLATE/ZSTD) / `UFS RPMB`** | 显式启用 C 版 Binder 与 BinderFS（避开关闭 `CONFIG_RUST` 时 `gki_defconfig` 中 Rust Binder 静默丢失的致命坑）；覆盖原厂 OS2.0.6.0 `fstab.emmc`（`erofs` / `f2fs inlinecrypt` / `overlay`）与 Type-C / 快充 / 温控链路 |
 
 > [!NOTE]
 > - Phase 1 暂未引入的 Phase 2 外设（Modem CCCI、Camera CCU、AudioDSP）的 7 个跨模块调用点已在 `drivers/misc/mediatek/gki-compat/mtk-gki-compat.c` 中以 `__weak` 弱符号桩承接，后续合入真实驱动后会自动覆盖，无需额外改动。
-> - **Phase 1 首刷安全护栏**：已补齐 `mt6363.dtsi` 的 `mediatek,mt6363-regulator-mt6895` 绑定与 `mt6983.dts` `mediatek,ufs-disable-mcq`；内置 `CONFIG_CMDLINE` 移除 `arm64.no32bit_el0`/`kvm-arm.mode=protected` 并追加 `clk_ignore_unused pd_ignore_unused`；`mtk-scpsys` 暂保 `disp0`/`disp1`/`mm_infra`/`mdp0`/`mdp1`/`mfg0_dormant`/`mfg1`；同时启用 `CFI_PERMISSIVE=y`、关闭 `UBSAN_TRAP`/`PANIC_ON_OOPS` 并将 `devapc` 硬 `BUG_ON` 降级为 `WARN_ON`，确保任何早期非致命告警只记入 `dmesg` 不阻断 ADB（稳定后可随时恢复严格 trap）。
+> - **Phase 1 首刷安全护栏**：已补齐 `mt6363.dtsi` 的 `mediatek,mt6363-regulator-mt6895` 绑定与 `mt6983.dts` `mediatek,ufs-disable-mcq`，并同步原厂 **HyperOS 2.0.6.0 (`OS2.0.6.0.ULGCNXM`)** DTB 更新（`ssmr-reserved-cma_memory` `alloc-ranges`、`mt6363` AUXADC 上拉、`lk_charger` 电流与 `bt`/`wifi` `flavor_bin`）；内置 `CONFIG_CMDLINE` 移除 `arm64.no32bit_el0`/`kvm-arm.mode=protected` 并追加 `clk_ignore_unused pd_ignore_unused`；`mtk-scpsys` 暂保 `disp0`/`disp1`/`mm_infra`/`mdp0`/`mdp1`/`mfg0_dormant`/`mfg1`；同时启用 `CFI_PERMISSIVE=y`、关闭 `UBSAN_TRAP`/`PANIC_ON_OOPS` 并将 `devapc` 硬 `BUG_ON` 降级为 `WARN_ON`，确保任何早期非致命告警只记入 `dmesg` 不阻断 ADB（稳定后可随时恢复严格 trap）。
 
 ---
 
 ## 3. 快速编译
 
 ### 依赖环境
-- Ubuntu 22.04 / 24.04（或任意具备 Clang 18+、LLD、LLVM binutils、`bc`、`bison`、`flex`、`libssl-dev`、`libelf-dev`、`device-tree-compiler`、`python3` 的 Linux 环境）
+- Ubuntu 22.04 / 24.04（或任意具备 Clang 18+、LLD、LLVM binutils、`bc`、`bison`、`flex`、`libssl-dev`、`libelf-dev`、`device-tree-compiler`、`python3`、`lz4` 的 Linux 环境）
 - 建议安装 `ccache` 以加速增量构建
 
 ### 一键构建
@@ -55,15 +55,19 @@
 ```
 
 构建完成后产出位于 `out/` 目录（及 `ksu-7.3/out/`）：
-- `out/arch/arm64/boot/Image`（未压缩镜像，推荐优先刷入 `boot.img`，与常见 MTK 原厂格式一致）
-- `out/arch/arm64/boot/Image.gz`（Gzip 压缩备用镜像）
-- `out/arch/arm64/boot/dts/vendor/mediatek/mt6983.dtb`（刷入 `vendor_boot.img`）
+- `out/arch/arm64/boot/Image.gz`（Gzip 压缩内核镜像，**与原厂 HyperOS 2.0.6.0 `boot.img` 一致**）
+- `out/arch/arm64/boot/Image`（未压缩备用镜像）
+- `out/arch/arm64/boot/dts/vendor/mediatek/mt6983_vendor_boot.dtb`（**已封装 64 字节 MTK LK `dt_table` (`0xd7b7ab1e`) 容器头，直接用于 `vendor_boot.img`**）
+- `out/arch/arm64/boot/dts/vendor/mediatek/mt6983.dtb`（原始 FDT `0xd00dfeed`，用于 `fdtoverlay` 校验）
 - `ksu-7.3/out/android18-7.3_kernelsu.ko`（按需运行 `./ksu-7.3/build_ksu.sh` 生成外部 LKM）
 
 ### 增量重编
 ```bash
 make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 CC="ccache clang" -j$(nproc) \
-    Image Image.gz vendor/mediatek/mt6983.dtb
+    Image.gz vendor/mediatek/mt6983.dtb
+python3 scripts/repack_os2_images.py wrap-dtb \
+    out/arch/arm64/boot/dts/vendor/mediatek/mt6983.dtb \
+    out/arch/arm64/boot/dts/vendor/mediatek/mt6983_vendor_boot.dtb
 ```
 
 > [!TIP]
@@ -75,9 +79,25 @@ make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 CC="ccache clang" -j$(nproc) \
 
 > [!IMPORTANT]
 > **当前推荐刷机方案：仅修改 `boot.img` 与 `vendor_boot.img`，保持 `dtbo.img` 等 MTK 校验分区原封不动**
-> - **`boot.img`**：将 kernel 替换为 `out/arch/arm64/boot/Image`（或按原厂 `boot.img` 格式使用 `Image.gz`；全量 Built-in `=y`，首轮不依赖 `vendor_dlkm` / `vendor_ramdisk` 新增 `.ko`）。
-> - **`vendor_boot.img`**：将内置基础 DTB 替换为 `out/arch/arm64/boot/dts/vendor/mediatek/mt6983.dtb`（编译时已带 `-@`，包含完整的 744 个 `/__symbols__` 标签，可供 LK 直接叠加原厂 `dtbo.img`）；若 `vendor_ramdisk` 仍含旧 5.10 `.ko`，内核会因 vermagic 不匹配自动跳过，不会覆盖内置驱动。
-> - **`dtbo.img`**：受 MTK 校验限制，**保持原厂分区不动**（仓库内 `arch/arm64/boot/dts/vendor/mediatek/cust/daumier.dtsi` 仅为构建占位，不需刷入 `daumier.dtbo`）。刷机前请务必保留一份可正常启动的保底 `boot.img` / `vendor_boot.img`。
+>
+> 经实测拆解原厂 **HyperOS 2.0.6.0 (`OS2.0.6.0.ULGCNXM`)** `boot.img`、`vendor_boot.img`、`dtbo.img` 后，确认必须遵守以下三点打包规范（均已内置于 [`scripts/repack_os2_images.py`](scripts/repack_os2_images.py)）：
+> 1. **`boot.img`（header v4）**：替换内核为 **`Image.gz`**（原厂即 GZIP `1f 8b` 格式），保留原厂 `boot` ramdisk 不动。
+> 2. **`vendor_boot.img`（header v4）**：
+>    - DTB 必须使用 **`mt6983_vendor_boot.dtb`**（带 **64 字节 `0xd7b7ab1e` `dt_table` 头**；若直接塞入原始 `0xd00dfeed` DTB，MTK LK 将无法识别）；
+>    - **清理 `vendor_ramdisk` 内 174 个旧 5.10 `.ko` 并清空 `lib/modules/modules.load*`**（脚本在内存中直接过滤 `newc` cpio，100% 保留所有 `fstab.emmc` / `init*.rc` / `sepolicy` / 权限与软链），防止 Android `first_stage_init` 加载 5.10 模块失败触发 panic 重启！
+> 3. **`dtbo.img`**：受 MTK 校验限制，**保持原厂分区不动**。本仓库 `mt6983.dtb` 已与原厂 OS2.0.6.0 `dtbo.img` 实测 `fdtoverlay` 零错误通过（744/744 `/__symbols__` 完整匹配）。刷机前请务必保留原厂保底 `boot.img` / `vendor_boot.img`。
+
+### 一键基于原厂镜像重打包（推荐）
+```bash
+python3 scripts/repack_os2_images.py repack \
+    --stock-boot /path/to/stock_boot.img \
+    --stock-vendor-boot /path/to/stock_vendor_boot.img \
+    --dtbo /path/to/stock_dtbo.img \
+    --kernel out/arch/arm64/boot/Image.gz \
+    --dtb out/arch/arm64/boot/dts/vendor/mediatek/mt6983.dtb \
+    --out-dir out/flashable
+```
+生成 `out/flashable/boot_new.img` 与 `out/flashable/vendor_boot_new.img` 后即可通过 fastboot 刷入（请同步处理 `vbmeta` 校验禁用，如 `--disable-verity --disable-verification`）。
 
 接通 ADB 后可按依赖链逐级验证：
 

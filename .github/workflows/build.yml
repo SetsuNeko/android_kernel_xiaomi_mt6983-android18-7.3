@@ -92,6 +92,7 @@ jobs:
           IMG_RAW=out/arch/arm64/boot/Image
           IMG_GZ=out/arch/arm64/boot/Image.gz
           DTB=out/arch/arm64/boot/dts/vendor/mediatek/mt6983.dtb
+          DTB_VB=out/arch/arm64/boot/dts/vendor/mediatek/mt6983_vendor_boot.dtb
           KSU_KO=ksu-7.3/out/android18-7.3_kernelsu.ko
 
           BANNER=$(strings "$VMLINUX" | grep -m 1 "^Linux version " || true)
@@ -100,8 +101,10 @@ jobs:
           SYM_COUNT=$(wc -l < /tmp/vmlinux_syms.txt)
           DTB_SYMS=$(fdtget -p "$DTB" /__symbols__ | wc -l)
 
-          # Sanity-check Phase-1 built-in core symbols
+          # Sanity-check Phase-1 built-in core symbols (incl. Android Binder!)
           for pat in \
+            "binder_init" \
+            "init_binderfs" \
             "mtk_drm_crtc_first_enable" \
             "panel_l2m_38_0a_0a_dsc_cmd" \
             "cmdq_probe" \
@@ -110,6 +113,8 @@ jobs:
             "fts_probe" \
             "teei_client_init" \
             "mtu3_driver" \
+            "ps5170_probe" \
+            "rt5133_probe" \
             "mtk_is_virt_gpio"; do
             grep -q "$pat" /tmp/vmlinux_syms.txt
           done
@@ -120,6 +125,7 @@ jobs:
             arch/arm64/boot/Image \
             arch/arm64/boot/Image.gz \
             arch/arm64/boot/dts/vendor/mediatek/mt6983.dtb \
+            arch/arm64/boot/dts/vendor/mediatek/mt6983_vendor_boot.dtb \
             android18-7.3_kernelsu.ko) > out/SHA256SUMS.txt
 
           cat > out/build_summary.txt <<EOF
@@ -130,7 +136,7 @@ jobs:
           vmlinux syms: ${SYM_COUNT}
           DTB symbols:  ${DTB_SYMS}
           Files:
-          $(ls -lh "$IMG_RAW" "$IMG_GZ" "$DTB" out/android18-7.3_kernelsu.ko)
+          $(ls -lh "$IMG_RAW" "$IMG_GZ" "$DTB" "$DTB_VB" out/android18-7.3_kernelsu.ko)
 
           SHA256:
           $(cat out/SHA256SUMS.txt)
@@ -144,13 +150,14 @@ jobs:
             echo "- **KernelSU LKM vermagic**: \`${KSU_VERMAGIC}\`"
             echo "- **vmlinux defined symbols**: \`${SYM_COUNT}\`"
             echo "- **\`mt6983.dtb\` \`/__symbols__\`**: \`${DTB_SYMS}\` (ready for stock \`dtbo.img\` overlay)"
+            echo "- **\`mt6983_vendor_boot.dtb\`**: 64-byte MTK LK \`dt_table\` (\`0xd7b7ab1e\`) wrapped for \`vendor_boot.img\`"
             echo ""
             echo '```text'
             cat out/SHA256SUMS.txt
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload Image, Image.gz, mt6983.dtb & KernelSU LKM artifacts
+      - name: Upload Image, Image.gz, mt6983.dtb, mt6983_vendor_boot.dtb & KernelSU LKM artifacts
         uses: actions/upload-artifact@v4
         with:
           name: daumier-ack7.3-builtin-${{ github.run_number }}-${{ github.sha }}
@@ -159,6 +166,7 @@ jobs:
             out/arch/arm64/boot/Image
             out/arch/arm64/boot/Image.gz
             out/arch/arm64/boot/dts/vendor/mediatek/mt6983.dtb
+            out/arch/arm64/boot/dts/vendor/mediatek/mt6983_vendor_boot.dtb
             out/android18-7.3_kernelsu.ko
             out/SHA256SUMS.txt
             out/build_summary.txt

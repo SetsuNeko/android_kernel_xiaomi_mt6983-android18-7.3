@@ -917,6 +917,7 @@
 			reusable;
 			size = <0 0x10000000>;
 			alignment = <0 0x1000000>;
+			alloc-ranges = <0 0x40000000 0 0x80000000>;
 		};
 
 		ssheap_cma_mem: ssheap-reserved-cma_memory {
@@ -6246,10 +6247,10 @@
 		usb_charger_current = <500000>;
 		ac_charger_current = <2050000>;
 		ac_charger_input_current = <3200000>;
-		non_std_ac_charger_current = <500000>;
+		non_std_ac_charger_current = <1500000>;
 		charging_host_charger_current = <1500000>;
 		ta_ac_charger_current = <3000000>;
-		pd_charger_current = <500000>;
+		pd_charger_current = <1500000>;
 		pre_charger_current = <250000>;
 
 		/* battery temperature protection */
@@ -11084,6 +11085,7 @@
 			/* Assert & FW log interrupt */
 			<GIC_SPI 570 IRQ_TYPE_LEVEL_HIGH 0>,
 			<GIC_SPI 556 IRQ_TYPE_LEVEL_HIGH 0>;
+		flavor_bin = "_t";
 	};
 
 	wifi: wifi@18000000 {
@@ -11095,6 +11097,7 @@
 		emi-size = <0x1400000>;
 		emi-alignment = <0x1000000>;
 		emi-max-addr = <0xC0000000>;
+		flavor_bin = "_t";
 	};
 
 	mdpsys_config: mdpsys_config@1f000000 {
@@ -14708,7 +14711,7 @@ cpuqos_mode,dnth0,dnth1,upth0,upth1";
 			ieoc = <150>;
 			wdt = <40000>;
 			/* wdt_en; */
-			te_en;
+			/* te_en; (removed in OS2.0.6.0 stock DTB) */
 			vbus_ov = <14500>;
 			vrec = <100>;
 			ircmp_r = <0>;

@@ -34,8 +34,14 @@ make "${MAKE_ARGS[@]}" -j"$JOBS" \
     Image.gz \
     vendor/mediatek/mt6983.dtb
 
+echo "==> Wrapping mt6983.dtb into 64-byte MTK LK dt_table (0xd7b7ab1e) for vendor_boot.img"
+python3 "$ROOT_DIR/scripts/repack_os2_images.py" wrap-dtb \
+    "$OUT_DIR/arch/arm64/boot/dts/vendor/mediatek/mt6983.dtb" \
+    "$OUT_DIR/arch/arm64/boot/dts/vendor/mediatek/mt6983_vendor_boot.dtb"
+
 echo "==> Build complete:"
 ls -lh \
     "$OUT_DIR/arch/arm64/boot/Image" \
     "$OUT_DIR/arch/arm64/boot/Image.gz" \
-    "$OUT_DIR/arch/arm64/boot/dts/vendor/mediatek/mt6983.dtb"
+    "$OUT_DIR/arch/arm64/boot/dts/vendor/mediatek/mt6983.dtb" \
+    "$OUT_DIR/arch/arm64/boot/dts/vendor/mediatek/mt6983_vendor_boot.dtb"

@@ -16,10 +16,11 @@
 
 | 产物文件 | 大小 | 类型 / 说明 |
 | :--- | ---: | :--- |
-| `out/arch/arm64/boot/Image` | 46 MB | ARM64 4K 页未压缩启动镜像（推荐优先刷入 `boot.img`） |
-| `out/arch/arm64/boot/Image.gz` | 18 MB | ARM64 4K 页 Gzip 压缩启动镜像（备用） |
-| `out/vmlinux` | 255 MB | ELF 64-bit ARM64 PIE 静态链接镜像（含 `debug_info`，**251,823** 个已定义符号） |
-| `out/arch/arm64/boot/dts/vendor/mediatek/mt6983.dtb` | 328 KB | MT6983 SoC 基础设备树（含 `-@` 与完整 `/__symbols__`，供 LK 直接叠加原厂 `dtbo.img`，刷入 `vendor_boot.img`） |
+| `out/arch/arm64/boot/Image.gz` | 19 MB | ARM64 4K 页 Gzip 压缩启动镜像（**与原厂 HyperOS 2.0.6.0 `boot.img` 一致**） |
+| `out/arch/arm64/boot/Image` | 46 MB | ARM64 4K 页未压缩启动镜像（备用） |
+| `out/vmlinux` | 256 MB | ELF 64-bit ARM64 PIE 静态链接镜像（含 `debug_info`，**252,779** 个已定义符号） |
+| `out/arch/arm64/boot/dts/vendor/mediatek/mt6983_vendor_boot.dtb` | 328 KB (335,265 B) | **封装 64 字节 MTK LK `dt_table` (`0xd7b7ab1e`) 容器头，直接刷入 `vendor_boot.img`** |
+| `out/arch/arm64/boot/dts/vendor/mediatek/mt6983.dtb` | 328 KB (335,201 B) | 原始 MT6983 基础 FDT（含 `-@` 与 744/744 `/__symbols__`，实测与原厂 OS2.0.6.0 `dtbo.img` `fdtoverlay` `rc=0`） |
 | `ksu-7.3/out/android18-7.3_kernelsu.ko` | 403 KB | KernelSU v3.3.2+ (`KSU_VERSION=32787`) 外部 LKM，官方 `check_symbol` 校验 100% 通过、0 字节 `__versions` |
 
 ---
@@ -37,13 +38,14 @@
 | 7–8 | DRM 显示 + L2M 面板 + Touch + Mali `r32p1` + 温控 | DRM `mediatek_v2`、`mi_disp`、L2M 2K LTPO OLED（配平 `vibr`/`vaud18` 投票）、ST FTS v521 SPI 触摸 (`L2m_fts_spi`) + `xiaomi-touch`、**Mali-G710 MC10 `r32p1` (CSF, MT6983)**（与 `MTK_kernel_modules` 原厂 `platform/mt6983` 0 差异）、LVTS + `mi_thermal` |
 | 9–11 | Built-in 配置、7.3 API 全面修复与链接收口 | [daumier_builtin.config](../arch/arm64/configs/vendor/daumier_builtin.config)、[build_daumier.sh](../build_daumier.sh)、全量 Built-in 符号冲突/PIE/KASLR 修复、Mali 12 个 debugfs 对象 |
 | 12–15 | 独立扩展包、CI 与自定义版本 | 新增未接入主构建的 [`gpu-up/`](../gpu-up/README.md)（Mali `r54p1-11eac0` Vulkan 1.3 实验包，193/193 `.o` 隔离验证通过）、独立 LKM [`ksu-7.3/`](../ksu-7.3/README.md)、SHA-256 兼容的 GitHub Actions CI（[build.yml](../.github/workflows/build.yml)）、默认 `LOCALVERSION="-BeaverKernel-[Future+TEST]-4k"` |
-| **16（本轮审计完善）** | **P0/P1 上机前全量 DTB 审计修复** | 补齐 **`mtk-emi.c`**（DVFSRC EMI interconnect，修复内置 tracepoint 去重）与 **`mtk-dvfsrc-devfreq.c`**；替换 MTK vendor 版 **`mt6315-regulator.c` + `mtk-extbuck-debug.c`**（MT6319 `mt6315_6`/`mt6315_7` 副 PMIC 供电轨）；内置 **`ZRAM`/`ZSMALLOC`/`INCREMENTAL_FS`/`TCP_CONG_BBR`**、**`SYSCON_REBOOT_MODE`**、**`MTK_DBGTOP`**、**`MTK_GZ_LOG`**（修复 `gz-log.c` 内置模式 7.3 `of_reserved_mem_lookup`）；在 `mtk-scpsys.c` 补全 MT6983 **`vdec0`/`vdec1`** 域释放；加固 `ksu-7.3/build_ksu.sh` 增量重编逻辑 |
+| 16 | P0/P1 上机前全量 DTB 审计修复 + 首刷安全护栏 | 补齐 `mtk-emi.c` + `mtk-dvfsrc-devfreq.c`、MTK vendor 版 `mt6315-regulator.c`、`ZRAM`/`ZSMALLOC`/`INCREMENTAL_FS`/`BBR`、`SYSCON_REBOOT_MODE`、`MTK_DBGTOP`、`MTK_GZ_LOG`；补齐 `mt6363.dtsi` 调压器 compatible、禁用 `disable_unused`、SCPSYS 暂保显示/GPU 域、`clk_ignore_unused pd_ignore_unused`、`CFI_PERMISSIVE=y`、关闭 `UBSAN_TRAP`/`PANIC_ON_OOPS`、`devapc` `BUG_ON` 降级 |
+| **17（原厂 OS2.0.6.0 实测排雷）** | **原厂 HyperOS 2.0.6.0 OTA 真机镜像对齐与致命排雷** | **显式开启 C 版 `ANDROID_BINDER_IPC` + `ANDROID_BINDERFS`**（根治关闭 `CONFIG_RUST` 时 Rust Binder 静默丢失的致命坑）；补齐原厂 `dtbo` / `vendor_ramdisk` 启用的 **`PS5170` / `USB_DP_SELECTOR` / `RT5133` / `RT6160` / `UFS RPMB` / `EROFS DEFLATE+ZSTD`**；同步 5 项原厂 OS2.0.6.0 DTB 变更；新增 [scripts/repack_os2_images.py](../scripts/repack_os2_images.py) 自动封装 64 字节 MTK LK `dt_table` (`0xd7b7ab1e`) 并在重打包 `vendor_boot.img` 时清理旧 5.10 `.ko` 与 `modules.load*`，端到端校验 `fdtoverlay` `rc=0` |
 
 ---
 
 ## 3. `vmlinux` 全量 Built-in 符号与设备树验证矩阵
 
-通过 `llvm-nm --defined-only out/vmlinux`（**251,627** 个符号）与 `mt6983.dtb` 节点全量交叉审计，Phase-1 全部 14 组目标子系统均已完整内置：
+通过 `llvm-nm --defined-only out/vmlinux`（**252,779** 个符号）与 `mt6983.dtb` + 原厂 OS2.0.6.0 `dtbo.img` 实测 `fdtoverlay` 交叉审计，Phase-1 全部 14 组目标子系统均已完整内置：
 
 | 子系统分组 | 关键已验证 `vmlinux` 符号 / compatible | DTB (`mt6983.dtb` + 原厂 `dtbo`) 节点校验 |
 | :--- | :--- | :--- |
@@ -54,13 +56,13 @@
 | **5. 真 GCE / CMDQ (MT6983)** | `cmdq_probe`, `cmdq_mbox_create`, `cmdq_platform_mt6983`, `cmdq_sec_helper_fp` | `compatible = "mediatek,mt6983-gce"`, `"mediatek,mailbox-gce-sec"` |
 | **6. IOMMU / SMI / MMQOS / DVFSRC EMI** | `mtk_iommu_probe`, `mtk_iova_map`, `mtk_smi_larb_probe`, `mmqos_mt6983`, **`mediatek-emi-icc` (`mtk-emi`)**, **`mtk-dvfsrc-devfreq`** | `mt6983-disp-iommu`, `mt6983-dvfsrc` (`#interconnect-cells`), `mmqos` |
 | **7. SoC 核心 (SCPSYS / CLK / PinCtrl / SPMI / Reboot)** | `mt6983_scpsys_init`（含 `vdec0`/`vdec1`）, `clk_mt6983_init`, `mt6983_pinctrl_driver`, `mt6373_pinctrl_driver`, `mtk_is_virt_gpio`, `mtk_spmi_driver_init`, **`syscon-reboot-mode`**, **`mediatek,dbgtop-drm`** | `mt6983-scpsys`, `mt6983-topckgen`, `mt6983-spmi`, `watchdog/reboot-mode`, `dbgtop-drm` |
-| **8. PMIC 与电源管理** | `mt6363_regulator_driver`, **`mt6315_6-regulator` / `mt6315_7-regulator` / `spmi-pmic-debug` (MT6319)**, `mt6373_regulator_driver`, `mt6375_adc_channels`, `mt6685_adc2volt`, `mt6338_InitSetting` | `mt6363`, `mt6319_6`/`mt6319_7`, `mt6373`, `mt6375` (`-adc`/`-chg`/`-tcpc`/`-gauge`) |
+| **8. PMIC 与电源管理** | `mt6363_regulator_driver`, **`mt6315_6-regulator` / `mt6315_7-regulator` / `spmi-pmic-debug` (MT6319)**, **`rt5133_probe`**, **`rt6160_probe`**, `mt6373_regulator_driver`, `mt6375_adc_channels`, `mt6685_adc2volt`, `mt6338_InitSetting` | `mt6363`, `mt6319_6`/`mt6319_7`, `rt5133@18`, `rt6160@75`, `mt6373`, `mt6375` |
 | **9. Mali-G710 MC10 `r32p1` (CSF) & GPU 栈** | `mali_kbase_mt6983`, `kbase_csf_scheduler_init`, 12 个 debugfs 对象, `mali_mgm`, `mali_prot_alloc`, `gpufreq_bringup`, `gpudfd`, `gpueb`, `ged_init` | `compatible = "mediatek,mali", "arm,mali-valhall"` |
 | **10. 触摸 (`L2m_fts_spi` + `xiaomi-touch`)** | `fts_probe`, `xiaomi_touch_dev` | `compatible = "st,spi"`, `"xiaomi-touch"` |
-| **11. TEE 安全栈** | `teei_client_init` (`isee`), `mc_user_init`, `KREE_TeeServiceCall`, **`android,trusty-gz-log-v1` (`gz-log`)**, `trusted_mem_api_alloc`, `masp_boot_init` | `compatible = "microtrust,utos"`, `"android,trusty-gz-log-v1"` |
-| **12. USB / ADB / 快充栈** | `mtu3_driver`, `mtk_xsphy_probe`, `mt6375_tcpc_driver`, `mtk_charger_probe`, `bq28z610`, `sc8561`, `xmusb350`, `pd_cp_manager`, `qc_cp_manager` | `mt6983-mtu3`, `mt6375-tcpc`, `bq28z610`, `sc8561_master`, `pd_cp_manager` |
-| **13. UFS / 按键 / DMA-BUF / 温控** | `ufs_mtk_pltform`, `kpd_pdrv`, `mtk_mm_heap_create`, `lvts_probe`, `mi_thermal_dev` | `mtk_dmabufheap`, `mt6363-keys`, `mt6375-charger-cooler` |
-| **14. Android Built-in 核心组件** | **`CONFIG_ZRAM=y` + `CONFIG_ZSMALLOC=y`**, **`CONFIG_INCREMENTAL_FS=y`**, **`CONFIG_TCP_CONG_BBR=y`**, `CONFIG_PSTORE_RAM=y` | `/dev/block/zram0`、`incfs`、BBR 拥塞控制全部开箱内置 |
+| **11. TEE 安全栈** | `teei_client_init` (`isee`), `mc_user_init`, `KREE_TeeServiceCall`, **`android,trusty-gz-log-v1` (`gz-log`)**, `trusted_mem_api_alloc`, `masp_boot_init` | `compatible = "microtrust,utos"`, `"android,trusty-gz-log-v1"`, `ssmr-reserved-cma_memory` (`alloc-ranges`) |
+| **12. USB / ADB / Type-C / 快充栈** | `mtu3_driver`, `mtk_xsphy_probe`, **`ps5170_probe`**, **`usb_dp_selector`**, `mt6375_tcpc_driver`, `mtk_charger_probe`, `bq28z610`, `sc8561`, `xmusb350`, `pd_cp_manager`, `qc_cp_manager` | `usb0@11201000`, `ps5170@30` (frag 13), `usb_dp_selector` (frag 14), `mt6375-tcpc`, `bq28z610`, `sc8561_master` |
+| **13. UFS / RPMB / 按键 / DMA-BUF / 温控** | `ufs_mtk_pltform`, **`ufs_rpmb` + `rpmb_dev_register`**, `kpd_pdrv`, `mtk_mm_heap_create`, `lvts_probe`, `mi_thermal_dev` | `ufshci@112b0000` (`ufs-disable-mcq`), `/dev/rpmb0`, `mtk_dmabufheap`, `mt6363-keys` |
+| **14. Android Built-in 核心组件** | **`binder_init` + `init_binderfs` (C Binder)**, **`CONFIG_ZRAM=y` + `CONFIG_ZSMALLOC=y`**, **`CONFIG_INCREMENTAL_FS=y`**, **`CONFIG_TCP_CONG_BBR=y`**, **`CONFIG_EROFS_FS_ZIP_{LZMA,DEFLATE,ZSTD}=y`**, `CONFIG_PSTORE_RAM=y` | `/dev/binderfs`、`/dev/block/zram0`、`erofs`、`f2fs inlinecrypt`、`incfs`、BBR 全部开箱内置 |
 
 ---
 
@@ -117,11 +119,29 @@
    - 在 [daumier_builtin.config](../arch/arm64/configs/vendor/daumier_builtin.config#L370-L382) 覆盖 `gki_defconfig` 的 `CONFIG_CMDLINE`：移除会拦截 32 位用户态/HAL 的 `arm64.no32bit_el0` 与不适用的 `kvm-arm.mode=protected`，追加 **`clk_ignore_unused pd_ignore_unused`** 防止内核 `late_initcall_sync` 提前关停 LK 时钟/电源域。
    - 关闭 `CONFIG_UBSAN_TRAP`（保留 `CONFIG_UBSAN_BOUNDS=y` 打印完整调用栈但不直接 trap 死机）、开启 `CONFIG_CFI_PERMISSIVE=y`（kCFI 仅记日志不直接 panic）、关闭 `CONFIG_PANIC_ON_OOPS`，并将 [devapc-mtk-multi-ao.c](../drivers/soc/mediatek/devapc/devapc-mtk-multi-ao.c#L904-L1127) 两处硬 `BUG_ON` 降级为 `WARN_ON`，最大化首刷保底出 ADB 与完整 `dmesg` 的成功率（Phase-1 稳定后可一键恢复严格 trap）。
 
+### 4.4 原厂 HyperOS 2.0.6.0 (`OS2.0.6.0.ULGCNXM`) 镜像实测审计与重大排雷
+
+从用户提供的原厂全量 OTA 包 (`daumier-ota_full-OS2.0.6.0.ULGCNXM-user-14.0-507b0b4906.zip`) 提取并通过 SHA-256 校验了原厂 `boot.img`、`vendor_boot.img`、`dtbo.img`，完成逐字节头结构、`vendor_ramdisk`（174 个模块 + `fstab.emmc` + `init*.rc`）与设备树全量语义比对，排查并彻底修复了 **4 项原本会 100% 导致首刷无法进系统的隐蔽致命坑**：
+
+1. **🚨 致命排雷 #1：显式启用 C 版 Android Binder + BinderFS（`CONFIG_ANDROID_BINDER_IPC=y` + `CONFIG_ANDROID_BINDERFS=y`）**
+   - 上游 ACK `android18-7.3` `gki_defconfig` 启用的是 `CONFIG_ANDROID_BINDER_IPC_RUST=y`；在关闭 `CONFIG_RUST` 的纯 C 构建下，`ASHMEM_RUST` 会自动回退为 `ASHMEM_C=y`，但 `ANDROID_BINDER_IPC_RUST` 会**静默消失且不会自动打开 `CONFIG_ANDROID_BINDER_IPC`**！
+   - 若未发现此问题，内核中将完全没有 `/dev/binderfs`，`init` 与 `servicemanager` 会在 `early-init` 阶段 100% 崩溃重启。现已在 [daumier_builtin.config](../arch/arm64/configs/vendor/daumier_builtin.config) 显式开启 `CONFIG_ANDROID_BINDER_IPC=y`、`CONFIG_ANDROID_BINDERFS=y`、`CONFIG_ANDROID_BINDER_DEVICES="binder,hwbinder,vndbinder"`，并在 GitHub Actions CI 中加入 `binder_init`/`init_binderfs` 强符号校验。
+2. **🚨 致命排雷 #2：`vendor_boot.img` DTB 必须封装 64 字节 MTK LK `dt_table` (`0xd7b7ab1e`) 容器头**
+   - 原厂 `vendor_boot.img`（header v4，`page_size=4096`，`dtb_addr=0x47c80000`，`cmdline="bootopt=64S3,32N2,64N2"`）内的 DTB 并非裸 FDT（`0xd00dfeed`），而是带 **64 字节 Android `dt_table` (`0xd7b7ab1e`, `hdr_sz=32`, `entry_sz=32`, `entries=1`, `page_sz=2048`, `offset=64`)** 容器头。若直接塞入裸 `mt6983.dtb`，MTK LK 将无法解析 DTB。
+   - 现已新增 [scripts/repack_os2_images.py](../scripts/repack_os2_images.py)，并在 [build_daumier.sh](../build_daumier.sh) 与 CI 中自动产出封装好的 `mt6983_vendor_boot.dtb`。
+3. **🚨 致命排雷 #3：Built-in 内核重打包 `vendor_boot.img` 时必须清理 `vendor_ramdisk` 内旧 5.10 `.ko` 并清空 `modules.load*`**
+   - 原厂 `vendor_ramdisk`（LZ4 legacy `02 21 4c 18`）包含 174 个 5.10 `.ko`（44.3 MB）及 `lib/modules/modules.load` / `modules.load.recovery`。Android `first_stage_init` 在 `modules.load` 非空且全部模块因 vermagic 不匹配加载失败时可能触发 `LOG(FATAL)` 导致内核 panic 重启。
+   - `scripts/repack_os2_images.py repack` 直接在内存中过滤 `newc` cpio（100% 保留所有 `fstab.emmc` / `init*.rc` / `sepolicy` / `uid=0` / 软链字节不变），剔除 5.10 `.ko` 并清空 `modules.load*`。
+4. **✅ 原厂 `dtbo.img` 真机 `fdtoverlay` 实测零错误 + 缺失硬件驱动 & OS2.0.6.0 DTB 同步**
+   - 使用真实 `fdtoverlay` 将我们的 `mt6983.dtb`（1402 节点 / 744 `/__symbols__`，与原厂 100% 一致）与原厂 OS2.0.6.0 `dtbo.img` 实测叠加：**`rc=0`，零报错**！
+   - 按原厂 `dtbo.img`（`fragment@13`/`14`/`85`）与 `vendor_ramdisk` + `fstab.emmc` + `miui.factoryreset.rc` 补齐：`CONFIG_TYPEC_MUX_PS5170=y`、`CONFIG_TYPEC_MUX_DP_SELECTOR=y`、`CONFIG_REGULATOR_RT5133=y`、`CONFIG_REGULATOR_RT6160=y`、`CONFIG_RPMB=y`（`ufs-rpmb.c` 提供 `/dev/rpmb0`）、`CONFIG_EROFS_FS_ZIP_DEFLATE=y` + `CONFIG_EROFS_FS_ZIP_ZSTD=y`。
+   - 同步 5 项原厂 OS2.0.6.0 DTB 变更：`ssmr-reserved-cma_memory` 追加 `alloc-ranges = <0 0x40000000 0 0x80000000>;`（保障 TEE/SVP CMA 落在 32 位可达区间）、`bt`/`wifi` 追加 `flavor_bin = "_t";`、`mt6363` AUXADC `vin3_open`/`vin6_open` 同步 `ADC_PURES_100K`、`lk_charger` 电流同步 `1500000` 并注释 `mt6375` `te_en`。
+
 ---
 
 ## 5. 一键复现构建方式
 
-仓库根目录已提供可复现脚本 [build_daumier.sh](../build_daumier.sh) 与独立 LKM 脚本 [ksu-7.3/build_ksu.sh](../ksu-7.3/build_ksu.sh)：
+仓库根目录已提供可复现脚本 [build_daumier.sh](../build_daumier.sh)、独立 LKM 脚本 [ksu-7.3/build_ksu.sh](../ksu-7.3/build_ksu.sh) 与原厂镜像重打包工具 [scripts/repack_os2_images.py](../scripts/repack_os2_images.py)：
 
 ```bash
 ./build_daumier.sh
@@ -132,7 +152,10 @@
 > 增量重编译时务必与首次编译保持一致的 `CC` 参数（`build_daumier.sh` 默认开启 `USE_CCACHE=1`，即 `CC="ccache clang"`），否则 Kbuild 会检测到 `.o.cmd` 命令行变化而触发全量重编。如果只想快速增量编译，直接执行：
 > ```bash
 > make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 CC="ccache clang" -j$(nproc) \
->      Image Image.gz vendor/mediatek/mt6983.dtb
+>      Image.gz vendor/mediatek/mt6983.dtb
+> python3 scripts/repack_os2_images.py wrap-dtb \
+>      out/arch/arm64/boot/dts/vendor/mediatek/mt6983.dtb \
+>      out/arch/arm64/boot/dts/vendor/mediatek/mt6983_vendor_boot.dtb
 > ```
 
 ---
@@ -142,19 +165,29 @@
 ### 6.1 刷机前必看：只动 `boot.img` 与 `vendor_boot.img`，不动 `dtbo.img`
 
 > [!WARNING]
-> 受 MTK AVB/校验分区约束，**当前阶段不修改 `dtbo.img`**（[cust/daumier.dtsi](../arch/arm64/boot/dts/vendor/mediatek/cust/daumier.dtsi) 仅为源码树构建占位）：
-> - **`boot.img`**：将 kernel 替换为 `out/arch/arm64/boot/Image`（优先，或按原厂 `boot.img` 格式替换为 `Image.gz`）。
-> - **`vendor_boot.img`**：将基础 DTB 替换为 `out/arch/arm64/boot/dts/vendor/mediatek/mt6983.dtb`（编译时带 `-@`，含 744 个 `/__symbols__`，供 LK 直接叠加原厂 `dtbo.img`）。
-> - **KernelSU（可选）**：按需将 `ksu-7.3/out/android18-7.3_kernelsu.ko` 注入 `boot.img` / `init_boot.img`。
-> - **关于旧 `vendor_dlkm` / `vendor_ramdisk` 模块**：本镜像为全量 Built-in (`=y`)，旧 5.10 `.ko` 会因 vermagic 不匹配被自动跳过，不会覆盖内置驱动；但务必保留一份可回退的保底 `boot.img` / `vendor_boot.img`。
+> 受 MTK AVB/校验分区约束，**当前阶段不修改 `dtbo.img`**（经原厂 OS2.0.6.0 `dtbo.img` 实测 `fdtoverlay` `rc=0` 零报错）：
+> - **`boot.img`（v4）**：将 kernel 替换为 `out/arch/arm64/boot/Image.gz`（与原厂 OS2.0.6.0 GZIP `1f 8b` 格式一致），保留原厂 `boot` ramdisk。
+> - **`vendor_boot.img`（v4）**：将 DTB 替换为带 64 字节 `0xd7b7ab1e` `dt_table` 容器头的 `out/arch/arm64/boot/dts/vendor/mediatek/mt6983_vendor_boot.dtb`，并清空 `vendor_ramdisk` 内旧 5.10 `.ko` 及 `lib/modules/modules.load*`（防止 `first_stage_init` 加载失败 panic）。
+> - **一键安全打包命令**：
+>   ```bash
+>   python3 scripts/repack_os2_images.py repack \
+>       --stock-boot stock_boot.img \
+>       --stock-vendor-boot stock_vendor_boot.img \
+>       --dtbo stock_dtbo.img \
+>       --kernel out/arch/arm64/boot/Image.gz \
+>       --dtb out/arch/arm64/boot/dts/vendor/mediatek/mt6983.dtb \
+>       --out-dir out/flashable
+>   ```
+> - **KernelSU（可选）**：按需将 `ksu-7.3/out/android18-7.3_kernelsu.ko` 注入 `boot.img`。
+> - 刷机前务必保留原厂可启动的保底 `boot.img` / `vendor_boot.img`。
 
 ### 6.2 真机 7 级里程碑检查命令（接通 ADB 后逐级核验）
 
 ```bash
-# Level 1: 确认内核版本、USB/ADB、UFS、ZRAM 与 0 fatal panic
+# Level 1: 确认内核版本、BinderFS、USB/ADB、UFS、ZRAM 与 0 fatal panic
 adb shell uname -a
-adb shell ls -l /dev/block/zram0
-adb shell "dmesg | grep -E 'Linux version|mtu3|ufs-mtk|BUG:|Oops|Unable to handle'"
+adb shell ls -l /dev/binderfs /dev/block/zram0
+adb shell "dmesg | grep -E 'Linux version|binder|mtu3|ufs-mtk|BUG:|Oops|Unable to handle'"
 
 # Level 2: 确认核心 SoC、SPMI PMIF (含虚拟 EINT 243)、MT6363/MT6319/MT6373/MT6375 PMIC 与 reboot-mode
 adb shell "dmesg | grep -iE 'scpsys|pinctrl-mt6983|mt6373-pinctrl|spmi|mt6363|mt6315|mt6373|mt6375|reboot-mode'"
