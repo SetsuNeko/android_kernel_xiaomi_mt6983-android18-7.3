@@ -1,0 +1,49 @@
+From: Antigravity Port <port@antigravity.local>
+Subject: [EXPERIMENTAL] arm64: dts: mt6983: add r54p1 PMA and GPUEB properties
+
+Reference DTS patch for arch/arm64/boot/dts/vendor/mediatek/mt6983.dts
+(packed into vendor_boot.img; stock dtbo.img remains untouched).
+
+IMPORTANT: Before applying on real daumier hardware, boot Phase-1 kernel
+first and check the real LK mblock carveout for me_GPUEB_SHARED via:
+  adb shell "dmesg | grep -iE 'me_GPUEB_SHARED|gpueb.*mem|mblock'"
+Then replace the placeholder gpueb_mem_addr / gpueb_mem_size values below
+if daumier's LK carveout differs from MT6895 (0x7c600000 / 0x200000).
+---
+diff --git a/arch/arm64/boot/dts/vendor/mediatek/mt6983.dts b/arch/arm64/boot/dts/vendor/mediatek/mt6983.dts
+--- a/arch/arm64/boot/dts/vendor/mediatek/mt6983.dts
++++ b/arch/arm64/boot/dts/vendor/mediatek/mt6983.dts
+@@ -1600,6 +1600,11 @@
+ 			compatible = "arm,protected-memory-allocator";
+ 			reg = <0 0x13c40000 0 0x22000>;
+ 			reg-names = "gpueb_base";
++			/* r54p1 (6.12) PMA driver reads dash-separated names */
++			gpr-offset = <0x1FD1C>;
++			gpr-id = <6>;
++			gmpu-table-size = <0x00400000>;
++			protected-reserve-size = <0x1000000>;
+ 			gpr_offset = <0x1FD1C>;
+ 			gpr_id = <6>;
+ 			gmpu_table_size = <0x00400000>;
+@@ -1863,7 +1868,7 @@
+ 				<0 0x13c62074 0 0x4>,
+ 				<0 0x13c62000 0 0x4>,
+ 				<0 0x13c62078 0 0x4>;
+-			reg-names = "gpueb_base",
++			reg-names = "gpueb_gpr_base",
+ 						"mbox0_base",
+ 						"mbox0_set",
+ 						"mbox0_clr",
+@@ -1880,6 +1885,12 @@
+ 			gpueb_mem_name_table =
+ 				"MEM_ID_GPUFREQ", /* GPUFREQ */
+ 				"MEM_ID_LOG";     /* LOGGER */
++
++			/* TODO(daumier): verify real LK mblock carveout for
++			 * me_GPUEB_SHARED from booted dmesg before enabling!
++			 */
++			gpueb_mem_addr = <0 0x7c600000>;
++			gpueb_mem_size = <0 0x200000>;
+ 		};
+ 
+ 		gpufreq: gpufreq {
