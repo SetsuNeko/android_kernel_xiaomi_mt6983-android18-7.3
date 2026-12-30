@@ -59,7 +59,7 @@ jobs:
           dtc --version
 
       - name: Configure ccache
-        if: ${{ inputs.use_ccache != false }}
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.use_ccache == true }}
         uses: actions/cache@v4
         with:
           path: ~/.cache/ccache
@@ -70,7 +70,7 @@ jobs:
 
       - name: Build Image.gz and mt6983.dtb
         env:
-          USE_CCACHE: ${{ inputs.use_ccache == false && '0' || '1' }}
+          USE_CCACHE: ${{ (github.event_name != 'workflow_dispatch' || inputs.use_ccache == true) && '1' || '0' }}
         run: |
           ccache -M 3G || true
           ccache -z || true
