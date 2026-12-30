@@ -1,0 +1,133 @@
+name: Build daumier ACK 7.3 Built-in Kernel
+
+on:
+  workflow_dispatch:
+    inputs:
+      use_ccache:
+        description: "Enable ccache acceleration"
+        type: boolean
+        default: true
+  push:
+    branches:
+      - Antigravity
+      - "daumier-*"
+    paths-ignore:
+      - "README.md"
+      - "docs/**"
+      - "gpu-up/**"
+
+concurrency:
+  group: build-daumier-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build Image.gz + mt6983.dtb (Built-in =y)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Install build toolchain & dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang lld llvm \
+            bc bison flex make perl python3 rsync cpio kmod \
+            libssl-dev libelf-dev libdw-dev zlib1g-dev pkg-config \
+            device-tree-compiler ccache
+          clang --version | head -n 2
+          ld.lld --version | head -n 1
+          dtc --version
+
+      - name: Configure ccache
+        if: ${{ inputs.use_ccache != false }}
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: daumier-ccache-${{ runner.os }}-${{ hashFiles('arch/arm64/configs/gki_defconfig', 'arch/arm64/configs/vendor/daumier_builtin.config') }}-${{ github.sha }}
+          restore-keys: |
+            daumier-ccache-${{ runner.os }}-${{ hashFiles('arch/arm64/configs/gki_defconfig', 'arch/arm64/configs/vendor/daumier_builtin.config') }}-
+            daumier-ccache-${{ runner.os }}-
+
+      - name: Build Image.gz and mt6983.dtb
+        env:
+          USE_CCACHE: ${{ inputs.use_ccache == false && '0' || '1' }}
+        run: |
+          ccache -M 3G || true
+          ccache -z || true
+          chmod +x build_daumier.sh
+          ./build_daumier.sh
+          ccache -s || true
+
+      - name: Verify vmlinux symbols, DTB __symbols__ & generate checksums
+        run: |
+          set -eu
+          VMLINUX=out/vmlinux
+          IMG=out/arch/arm64/boot/Image.gz
+          DTB=out/arch/arm64/boot/dts/vendor/mediatek/mt6983.dtb
+
+          BANNER=$(strings "$VMLINUX" | grep -m 1 "^Linux version " || true)
+          llvm-nm --defined-only "$VMLINUX" > /tmp/vmlinux_syms.txt
+          SYM_COUNT=$(wc -l < /tmp/vmlinux_syms.txt)
+          DTB_SYMS=$(fdtget -p "$DTB" /__symbols__ | wc -l)
+
+          # Sanity-check Phase-1 built-in core symbols
+          for pat in \
+            "mtk_drm_crtc_first_enable" \
+            "panel_l2m_38_0a_0a_dsc_cmd" \
+            "cmdq_probe" \
+            "mtk_iova_map" \
+            "kbase_platform_driver" \
+            "fts_probe" \
+            "teei_client_init" \
+            "mtu3_driver" \
+            "mtk_is_virt_gpio"; do
+            grep -q "$pat" /tmp/vmlinux_syms.txt
+          done
+          rm -f /tmp/vmlinux_syms.txt
+
+          (cd out && sha256sum \
+            arch/arm64/boot/Image.gz \
+            arch/arm64/boot/dts/vendor/mediatek/mt6983.dtb) > out/SHA256SUMS.txt
+
+          cat > out/build_summary.txt <<EOF
+          Commit:       ${GITHUB_SHA}
+          Branch:       ${GITHUB_REF_NAME}
+          Banner:       ${BANNER}
+          vmlinux syms: ${SYM_COUNT}
+          DTB symbols:  ${DTB_SYMS}
+          Files:
+          $(ls -lh "$IMG" "$DTB")
+
+          SHA256:
+          $(cat out/SHA256SUMS.txt)
+          EOF
+
+          cat out/build_summary.txt
+          {
+            echo "## Build Summary (\`${GITHUB_SHA:0:10}\`)"
+            echo ""
+            echo "- **Banner**: \`${BANNER}\`"
+            echo "- **vmlinux defined symbols**: \`${SYM_COUNT}\`"
+            echo "- **\`mt6983.dtb\` \`/__symbols__\`**: \`${DTB_SYMS}\` (ready for stock \`dtbo.img\` overlay)"
+            echo ""
+            echo '```text'
+            cat out/SHA256SUMS.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Image.gz and mt6983.dtb artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: daumier-ack7.3-builtin-${{ github.run_number }}-${{ github.sha }}
+          retention-days: 14
+          path: |
+            out/arch/arm64/boot/Image.gz
+            out/arch/arm64/boot/dts/vendor/mediatek/mt6983.dtb
+            out/SHA256SUMS.txt
+            out/build_summary.txt
