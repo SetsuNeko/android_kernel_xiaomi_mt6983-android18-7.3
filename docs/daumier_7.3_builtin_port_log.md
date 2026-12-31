@@ -136,6 +136,9 @@
    - 使用真实 `fdtoverlay` 将我们的 `mt6983.dtb`（1402 节点 / 744 `/__symbols__`，与原厂 100% 一致）与原厂 OS2.0.6.0 `dtbo.img` 实测叠加：**`rc=0`，零报错**！
    - 按原厂 `dtbo.img`（`fragment@13`/`14`/`85`）与 `vendor_ramdisk` + `fstab.emmc` + `miui.factoryreset.rc` 补齐：`CONFIG_TYPEC_MUX_PS5170=y`、`CONFIG_TYPEC_MUX_DP_SELECTOR=y`、`CONFIG_REGULATOR_RT5133=y`、`CONFIG_REGULATOR_RT6160=y`、`CONFIG_RPMB=y`（`ufs-rpmb.c` 提供 `/dev/rpmb0`）、`CONFIG_EROFS_FS_ZIP_DEFLATE=y` + `CONFIG_EROFS_FS_ZIP_ZSTD=y`。
    - 同步 5 项原厂 OS2.0.6.0 DTB 变更：`ssmr-reserved-cma_memory` 追加 `alloc-ranges = <0 0x40000000 0 0x80000000>;`（保障 TEE/SVP CMA 落在 32 位可达区间）、`bt`/`wifi` 追加 `flavor_bin = "_t";`、`mt6363` AUXADC `vin3_open`/`vin6_open` 同步 `ADC_PURES_100K`、`lk_charger` 电流同步 `1500000` 并注释 `mt6375` `te_en`。
+5. **✅ Phase-1 SELinux 强制宽容排障开关（`CONFIG_SECURITY_SELINUX_FORCE_PERMISSIVE=y`）**
+   - 针对小米高版本 `user` 版 `init` 强制向 `/sys/fs/selinux/enforce` 写 `"1"` 的行为，在 [security/selinux/Kconfig](../security/selinux/Kconfig)、[security/selinux/include/security.h](../security/selinux/include/security.h) 与 [security/selinux/selinuxfs.c](../security/selinux/selinuxfs.c) 新增默认关闭的 `CONFIG_SECURITY_SELINUX_FORCE_PERMISSIVE`（不改动 `kernel/`、`mm/`、`fs/`、`init/`）。
+   - 开启后保持 `/sepolicy` 加载、标签生效与 `avc: denied` 完整日志记录，对 `init` 写入 `"1"` 返回成功（不触发重启）但内核恒定 Permissive；Phase-1 稳定后在 `daumier_builtin.config` 中关闭该选项即可一键恢复严格 Enforcing。
 
 ---
 

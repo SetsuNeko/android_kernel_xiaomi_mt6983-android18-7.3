@@ -37,7 +37,7 @@
 
 > [!NOTE]
 > - Phase 1 暂未引入的 Phase 2 外设（Modem CCCI、Camera CCU、AudioDSP）的 7 个跨模块调用点已在 `drivers/misc/mediatek/gki-compat/mtk-gki-compat.c` 中以 `__weak` 弱符号桩承接，后续合入真实驱动后会自动覆盖，无需额外改动。
-> - **Phase 1 首刷安全护栏**：已补齐 `mt6363.dtsi` 的 `mediatek,mt6363-regulator-mt6895` 绑定与 `mt6983.dts` `mediatek,ufs-disable-mcq`，并同步原厂 **HyperOS 2.0.6.0 (`OS2.0.6.0.ULGCNXM`)** DTB 更新（`ssmr-reserved-cma_memory` `alloc-ranges`、`mt6363` AUXADC 上拉、`lk_charger` 电流与 `bt`/`wifi` `flavor_bin`）；内置 `CONFIG_CMDLINE` 移除 `arm64.no32bit_el0`/`kvm-arm.mode=protected` 并追加 `clk_ignore_unused pd_ignore_unused`；`mtk-scpsys` 暂保 `disp0`/`disp1`/`mm_infra`/`mdp0`/`mdp1`/`mfg0_dormant`/`mfg1`；同时启用 `CFI_PERMISSIVE=y`、关闭 `UBSAN_TRAP`/`PANIC_ON_OOPS` 并将 `devapc` 硬 `BUG_ON` 降级为 `WARN_ON`，确保任何早期非致命告警只记入 `dmesg` 不阻断 ADB（稳定后可随时恢复严格 trap）。
+> - **Phase 1 首刷安全护栏**：已补齐 `mt6363.dtsi` 的 `mediatek,mt6363-regulator-mt6895` 绑定与 `mt6983.dts` `mediatek,ufs-disable-mcq`，并同步原厂 **HyperOS 2.0.6.0 (`OS2.0.6.0.ULGCNXM`)** DTB 更新（`ssmr-reserved-cma_memory` `alloc-ranges`、`mt6363` AUXADC 上拉、`lk_charger` 电流与 `bt`/`wifi` `flavor_bin`）；内置 `CONFIG_CMDLINE` 移除 `arm64.no32bit_el0`/`kvm-arm.mode=protected` 并追加 `clk_ignore_unused pd_ignore_unused`；`mtk-scpsys` 暂保 `disp0`/`disp1`/`mm_infra`/`mdp0`/`mdp1`/`mfg0_dormant`/`mfg1`；启用 `CFI_PERMISSIVE=y`、关闭 `UBSAN_TRAP`/`PANIC_ON_OOPS`、将 `devapc` 硬 `BUG_ON` 降级为 `WARN_ON`，并新增可一键关闭的 `CONFIG_SECURITY_SELINUX_FORCE_PERMISSIVE=y`（对原厂 `user` 版 `init` 写 `/sys/fs/selinux/enforce` 返回成功但内核保持 Permissive 并完整打印 `avc: denied` 日志），确保任何早期非致命告警与 SELinux 跨版本规则都不阻断首刷排障（稳定后均可一键还原）。
 
 ---
 

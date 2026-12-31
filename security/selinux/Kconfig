@@ -37,6 +37,18 @@ config SECURITY_SELINUX_DEVELOP
 	  permissive mode (if permitted by the policy) via
 	  /sys/fs/selinux/enforce.
 
+config SECURITY_SELINUX_FORCE_PERMISSIVE
+	bool "Force SELinux into permissive mode (bring-up debug only)"
+	depends on SECURITY_SELINUX_DEVELOP
+	default n
+	help
+	  Keep SELinux in permissive mode throughout boot and runtime even when
+	  userspace init writes "1" to /sys/fs/selinux/enforce. Policy loading,
+	  labeling, and avc: denied audit logs remain active while access checks
+	  are not enforced.
+
+	  Intended strictly for Phase-1 bring-up debugging; disable for production.
+
 config SECURITY_SELINUX_AVC_STATS
 	bool "SELinux AVC Statistics"
 	depends on SECURITY_SELINUX
