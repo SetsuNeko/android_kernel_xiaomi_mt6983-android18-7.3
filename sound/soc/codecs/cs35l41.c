@@ -173,6 +173,97 @@ static DECLARE_TLV_DB_SCALE(amp_gain_tlv, 50, 100, 0);
 static const struct snd_kcontrol_new dre_ctrl =
 	SOC_DAPM_SINGLE("Switch", CS35L41_PWR_CTRL3, 20, 1, 0);
 
+static const char * const virt_text[] = { "None", "Ref" };
+static SOC_ENUM_SINGLE_DECL(virt_enum, SND_SOC_NOPM, 2, virt_text);
+static const struct snd_kcontrol_new virt_mux =
+	SOC_DAPM_ENUM("Virt Connect", virt_enum);
+static const struct snd_kcontrol_new amp_enable_ctrl =
+	SOC_DAPM_SINGLE("Switch", SND_SOC_NOPM, 0, 1, 0);
+
+static const char * const cs35l41_fast_switch_text[] = {
+	"cs35l41-delta-spk-music.txt",
+	"cs35l41-delta-spk-handsfree.txt",
+	"cs35l41-delta-rcv-music.txt",
+	"cs35l41-delta-rcv-handset.txt",
+	"cs35l41-delta-rcv-handsfree.txt",
+};
+
+static SOC_ENUM_SINGLE_DECL(cs35l41_fast_switch_enum, SND_SOC_NOPM, 0,
+			    cs35l41_fast_switch_text);
+
+static int cs35l41_fast_switch_en_get(struct snd_kcontrol *kcontrol,
+				      struct snd_ctl_elem_value *ucontrol)
+{
+	struct snd_soc_component *component = snd_kcontrol_chip(kcontrol);
+	struct cs35l41_private *cs35l41 = snd_soc_component_get_drvdata(component);
+
+	ucontrol->value.integer.value[0] = cs35l41->fast_switch_en;
+	return 0;
+}
+
+static int cs35l41_fast_switch_en_put(struct snd_kcontrol *kcontrol,
+				      struct snd_ctl_elem_value *ucontrol)
+{
+	struct snd_soc_component *component = snd_kcontrol_chip(kcontrol);
+	struct cs35l41_private *cs35l41 = snd_soc_component_get_drvdata(component);
+
+	cs35l41->fast_switch_en = !!ucontrol->value.integer.value[0];
+	return 0;
+}
+
+static int cs35l41_fast_switch_file_get(struct snd_kcontrol *kcontrol,
+					struct snd_ctl_elem_value *ucontrol)
+{
+	struct snd_soc_component *component = snd_kcontrol_chip(kcontrol);
+	struct cs35l41_private *cs35l41 = snd_soc_component_get_drvdata(component);
+
+	ucontrol->value.enumerated.item[0] = cs35l41->fast_switch_file_idx;
+	return 0;
+}
+
+static int cs35l41_fast_switch_file_put(struct snd_kcontrol *kcontrol,
+					struct snd_ctl_elem_value *ucontrol)
+{
+	struct snd_soc_component *component = snd_kcontrol_chip(kcontrol);
+	struct cs35l41_private *cs35l41 = snd_soc_component_get_drvdata(component);
+	unsigned int i = ucontrol->value.enumerated.item[0];
+
+	if (i >= ARRAY_SIZE(cs35l41_fast_switch_text))
+		return -EINVAL;
+
+	cs35l41->fast_switch_file_idx = i;
+	return 0;
+}
+
+static const struct snd_kcontrol_new cs35l41_fast_switch_file_ctrl = {
+	.iface = SNDRV_CTL_ELEM_IFACE_MIXER,
+	.name = "Fast Use Case Delta File",
+	.info = snd_soc_info_enum_double,
+	.get = cs35l41_fast_switch_file_get,
+	.put = cs35l41_fast_switch_file_put,
+	.private_value = (unsigned long)&cs35l41_fast_switch_enum,
+};
+
+static int cs35l41_spksw_gpio_get(struct snd_kcontrol *kcontrol,
+				  struct snd_ctl_elem_value *ucontrol)
+{
+	struct snd_soc_component *component = snd_kcontrol_chip(kcontrol);
+	struct cs35l41_private *cs35l41 = snd_soc_component_get_drvdata(component);
+
+	ucontrol->value.integer.value[0] = cs35l41->spksw_level;
+	return 0;
+}
+
+static int cs35l41_spksw_gpio_put(struct snd_kcontrol *kcontrol,
+				  struct snd_ctl_elem_value *ucontrol)
+{
+	struct snd_soc_component *component = snd_kcontrol_chip(kcontrol);
+	struct cs35l41_private *cs35l41 = snd_soc_component_get_drvdata(component);
+
+	cs35l41->spksw_level = !!ucontrol->value.integer.value[0];
+	return 0;
+}
+
 static const char * const cs35l41_pcm_sftramp_text[] =  {
 	"Off", ".5ms", "1ms", "2ms", "4ms", "8ms", "15ms", "30ms"
 };
@@ -331,6 +422,13 @@ static const struct snd_kcontrol_new cs35l41_aud_controls[] = {
 			  3, 0x4CF, 0x391, dig_vol_tlv),
 	SOC_SINGLE_TLV("Analog PCM Volume", CS35L41_AMP_GAIN_CTRL, 5, 0x14, 0,
 		       amp_gain_tlv),
+	SOC_SINGLE_TLV("AMP PCM Gain", CS35L41_AMP_GAIN_CTRL, 5, 0x14, 0,
+		       amp_gain_tlv),
+	SOC_SINGLE("Noise Gate", CS35L41_NG_CFG, 0, 0x3FFF, 0),
+	SOC_SINGLE_EXT("Fast Use Case Switch Enable", SND_SOC_NOPM, 0, 1, 0,
+		       cs35l41_fast_switch_en_get, cs35l41_fast_switch_en_put),
+	SOC_SINGLE_EXT("Spksw Gpio Switch", SND_SOC_NOPM, 0, 1, 0,
+		       cs35l41_spksw_gpio_get, cs35l41_spksw_gpio_put),
 	SOC_ENUM("PCM Soft Ramp", pcm_sft_ramp),
 	SOC_SINGLE("HW Noise Gate Enable", CS35L41_NG_CFG, 8, 63, 0),
 	SOC_SINGLE("HW Noise Gate Delay", CS35L41_NG_CFG, 4, 7, 0),
@@ -513,17 +611,32 @@ static int cs35l41_main_amp_event(struct snd_soc_dapm_widget *w,
 	int ret = 0;
 
 	switch (event) {
-	case SND_SOC_DAPM_PRE_PMU:
+	case SND_SOC_DAPM_POST_PMU:
 		regmap_multi_reg_write_bypassed(cs35l41->regmap,
 						cs35l41_pup_patch,
 						ARRAY_SIZE(cs35l41_pup_patch));
-
-		ret = cs35l41_global_enable(cs35l41->dev, cs35l41->regmap, cs35l41->hw_cfg.bst_type,
-					    1, &cs35l41->dsp.cs_dsp);
+		if (cs35l41->hw_cfg.bst_type == CS35L41_INT_BOOST) {
+			/* Match stock daumier 5.10: GLOBAL_EN after Main AMP is powered */
+			regmap_update_bits(cs35l41->regmap, CS35L41_PWR_CTRL1,
+					   CS35L41_GLOBAL_EN_MASK,
+					   1 << CS35L41_GLOBAL_EN_SHIFT);
+			usleep_range(1000, 1100);
+		} else {
+			ret = cs35l41_global_enable(cs35l41->dev, cs35l41->regmap,
+						    cs35l41->hw_cfg.bst_type, 1,
+						    &cs35l41->dsp.cs_dsp);
+		}
 		break;
 	case SND_SOC_DAPM_POST_PMD:
-		ret = cs35l41_global_enable(cs35l41->dev, cs35l41->regmap, cs35l41->hw_cfg.bst_type,
-					    0, &cs35l41->dsp.cs_dsp);
+		if (cs35l41->hw_cfg.bst_type == CS35L41_INT_BOOST) {
+			regmap_update_bits(cs35l41->regmap, CS35L41_PWR_CTRL1,
+					   CS35L41_GLOBAL_EN_MASK, 0);
+			usleep_range(1000, 1100);
+		} else {
+			ret = cs35l41_global_enable(cs35l41->dev, cs35l41->regmap,
+						    cs35l41->hw_cfg.bst_type, 0,
+						    &cs35l41->dsp.cs_dsp);
+		}
 
 		regmap_multi_reg_write_bypassed(cs35l41->regmap,
 						cs35l41_pdn_patch,
@@ -577,7 +690,7 @@ static const struct snd_soc_dapm_widget cs35l41_dapm_widgets[] = {
 
 	SND_SOC_DAPM_OUT_DRV_E("Main AMP", CS35L41_PWR_CTRL2, 0, 0, NULL, 0,
 			       cs35l41_main_amp_event,
-			       SND_SOC_DAPM_POST_PMD |	SND_SOC_DAPM_PRE_PMU),
+			       SND_SOC_DAPM_POST_PMD |	SND_SOC_DAPM_POST_PMU),
 
 	SND_SOC_DAPM_MUX("ASP TX1 Source", SND_SOC_NOPM, 0, 0, &asp_tx1_mux),
 	SND_SOC_DAPM_MUX("ASP TX2 Source", SND_SOC_NOPM, 0, 0, &asp_tx2_mux),
@@ -587,6 +700,8 @@ static const struct snd_soc_dapm_widget cs35l41_dapm_widgets[] = {
 	SND_SOC_DAPM_MUX("DSP RX2 Source", SND_SOC_NOPM, 0, 0, &dsp_rx2_mux),
 	SND_SOC_DAPM_MUX("PCM Source", SND_SOC_NOPM, 0, 0, &pcm_source_mux),
 	SND_SOC_DAPM_SWITCH("DRE", SND_SOC_NOPM, 0, 0, &dre_ctrl),
+	SND_SOC_DAPM_MUX("ASPTX Ref", SND_SOC_NOPM, 0, 0, &virt_mux),
+	SND_SOC_DAPM_SWITCH("AMP Enable", SND_SOC_NOPM, 0, 1, &amp_enable_ctrl),
 };
 
 static const struct snd_soc_dapm_route cs35l41_audio_map[] = {
@@ -662,6 +777,12 @@ static const struct snd_soc_dapm_route cs35l41_audio_map[] = {
 
 	{"ASPRX1", NULL, "AMP Playback"},
 	{"ASPRX2", NULL, "AMP Playback"},
+	{"AMP Enable", "Switch", "AMP Playback"},
+	{"ASPRX1", NULL, "AMP Enable"},
+	{"ASPRX2", NULL, "AMP Enable"},
+	{"ASPTX Ref", "Ref", "ASPTX1"},
+	{"ASPTX Ref", "Ref", "ASPTX2"},
+	{"Main AMP", NULL, "ASPTX Ref"},
 	{"DRE", "Switch", "CLASS H"},
 	{"Main AMP", NULL, "CLASS H"},
 	{"Main AMP", NULL, "DRE"},
@@ -752,14 +873,18 @@ static const struct cs35l41_global_fs_config cs35l41_fs_rates[] = {
 	{ 32000,	0x13 },
 };
 
+static int cs35l41_component_set_sysclk(struct snd_soc_component *component,
+					int clk_id, int source,
+					unsigned int freq, int dir);
+
 static int cs35l41_pcm_hw_params(struct snd_pcm_substream *substream,
 				 struct snd_pcm_hw_params *params,
 				 struct snd_soc_dai *dai)
 {
 	struct cs35l41_private *cs35l41 = snd_soc_component_get_drvdata(dai->component);
 	unsigned int rate = params_rate(params);
-	u8 asp_wl;
-	int i;
+	u8 asp_wl, asp_width;
+	int i, ret;
 
 	for (i = 0; i < ARRAY_SIZE(cs35l41_fs_rates); i++) {
 		if (rate == cs35l41_fs_rates[i].rate)
@@ -772,6 +897,21 @@ static int cs35l41_pcm_hw_params(struct snd_pcm_substream *substream,
 	}
 
 	asp_wl = params_width(params);
+	asp_width = params_physical_width(params);
+
+	/*
+	 * daumier: match the stock 5.10 driver and configure the codec PLL from
+	 * the I2S SCLK (2 * rate * slot width) in hw_params.  The MTK machine
+	 * driver only calls set_sysclk on the CPU DAI, so without this the codec
+	 * PLL stays at its OTP default (0x670 instead of 0x430) and the amp
+	 * produces no sound.
+	 */
+	ret = cs35l41_component_set_sysclk(dai->component, CS35L41_CLKID_SCLK, 0,
+					   2 * rate * asp_width, 0);
+	if (ret) {
+		dev_err(cs35l41->dev, "Failed to set sysclk: %d\n", ret);
+		return ret;
+	}
 
 	regmap_update_bits(cs35l41->regmap, CS35L41_GLOBAL_CLK_CTRL,
 			   CS35L41_GLOBAL_FS_MASK,
@@ -780,10 +920,17 @@ static int cs35l41_pcm_hw_params(struct snd_pcm_substream *substream,
 	if (substream->stream == SNDRV_PCM_STREAM_PLAYBACK) {
 		regmap_update_bits(cs35l41->regmap, CS35L41_SP_FORMAT,
 				   CS35L41_ASP_WIDTH_RX_MASK,
-				   asp_wl << CS35L41_ASP_WIDTH_RX_SHIFT);
+				   asp_width << CS35L41_ASP_WIDTH_RX_SHIFT);
 		regmap_update_bits(cs35l41->regmap, CS35L41_SP_RX_WL,
 				   CS35L41_ASP_RX_WL_MASK,
 				   asp_wl << CS35L41_ASP_RX_WL_SHIFT);
+		/* Stock 5.10 keeps RX and TX at the same physical slot width */
+		regmap_update_bits(cs35l41->regmap, CS35L41_SP_FORMAT,
+				   CS35L41_ASP_WIDTH_TX_MASK,
+				   asp_width << CS35L41_ASP_WIDTH_TX_SHIFT);
+		regmap_update_bits(cs35l41->regmap, CS35L41_SP_TX_WL,
+				   CS35L41_ASP_TX_WL_MASK,
+				   asp_wl << CS35L41_ASP_TX_WL_SHIFT);
 	} else {
 		regmap_update_bits(cs35l41->regmap, CS35L41_SP_FORMAT,
 				   CS35L41_ASP_WIDTH_TX_MASK,
@@ -942,6 +1089,12 @@ static int cs35l41_component_probe(struct snd_soc_component *component)
 		if (ret)
 			return ret;
 	}
+
+	ret = snd_soc_add_component_controls(component,
+					     &cs35l41_fast_switch_file_ctrl, 1);
+	if (ret)
+		dev_warn(cs35l41->dev,
+			 "failed to add Fast Use Case Delta File control: %d\n", ret);
 
 	return wm_adsp2_component_probe(&cs35l41->dsp, component);
 }

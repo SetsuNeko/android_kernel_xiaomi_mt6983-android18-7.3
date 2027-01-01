@@ -33,6 +33,10 @@ struct cs35l41_private {
 	int irq;
 	/* GPIO for /RST */
 	struct gpio_desc *reset_gpio;
+	/* Xiaomi daumier HAL (audio_device.xml) controls */
+	bool fast_switch_en;
+	unsigned int fast_switch_file_idx;
+	int spksw_level;
 };
 
 int cs35l41_probe(struct cs35l41_private *cs35l41, const struct cs35l41_hw_cfg *hw_cfg);
