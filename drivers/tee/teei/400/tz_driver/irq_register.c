@@ -257,15 +257,52 @@ int teei_smc(unsigned long long smc_id, unsigned long long p1,
 	unsigned long long smc_type = 2;
 	int retVal = 0;
 
+	/*
+	 * The TEE reports a pending secure IRQ via SMC_CALL_INTERRUPTED_IRQ
+	 * (0x54).  If the TEE keeps reporting it (e.g. after N_SWITCH_CORE moved
+	 * the secure context to a core ISEE 4.5 does not track, or a stuck
+	 * secure-IRQ condition), the loop below spins the switch thread at 100%
+	 * CPU forever.  Cap consecutive NT_SCHED_T retries, yield between
+	 * retries, and log periodically so the condition is observable instead
+	 * of locking the kernel.  Any SMC that is not interrupted resets the
+	 * counter, so normal keymaster/gatekeeper/Widevine/eSE/fp traffic is
+	 * unaffected.
+	 */
+	static int smc54_retries = 0;
+
 	smc_type = teei_secure_call(smc_id, p1, p2, p3);
 	while (1) {
-		if (smc_type == SMC_CALL_INTERRUPTED_IRQ)
-			smc_type = teei_secure_call(NT_SCHED_T, 0, 0, 0);
-		else {
+		if (smc_type == SMC_CALL_INTERRUPTED_IRQ) {
+			smc54_retries++;
+			/*
+			 * 0x54 means the secure side has a pending IRQ.  Ask the
+			 * secure OS which IRQ it is and handle it before scheduling
+			 * T again; otherwise NT_SCHED_T keeps returning 0x54 and the
+			 * switch thread spins forever.
+			 */
 			retVal = ut_smc_handler();
 			if (retVal == TEEI_BACK_SW) {
-				smc_type = teei_secure_call(
-						NT_SCHED_T, 0, 0, 0);
+				smc_type = teei_secure_call(NT_SCHED_T, 0, 0, 0);
+				continue;
+			} else if (retVal == TEEI_WORK_DONE) {
+				break;
+			}
+			if (smc54_retries > 64) {
+				cond_resched();
+				msleep(2);
+				if ((smc54_retries & 0x3f) == 1)
+					IMSG_ERROR("TEEI: SMC %llx still interrupted by secure"
+						" IRQ (0x54 x%d), yielding; retrying\n",
+						smc_id, smc54_retries);
+			}
+			smc_type = teei_secure_call(NT_SCHED_T, 0, 0, 0);
+			if (smc_type != SMC_CALL_INTERRUPTED_IRQ)
+				smc54_retries = 0;
+		} else {
+			smc54_retries = 0;
+			retVal = ut_smc_handler();
+			if (retVal == TEEI_BACK_SW) {
+				smc_type = teei_secure_call(NT_SCHED_T, 0, 0, 0);
 				continue;
 			} else if (retVal == TEEI_WORK_DONE)
 				break;
@@ -277,7 +314,6 @@ int teei_smc(unsigned long long smc_id, unsigned long long p1,
 
 	return 0;
 }
-
 static irqreturn_t ut_drv_irq_handler(int irq, void *dev)
 {
 	return IRQ_HANDLED;

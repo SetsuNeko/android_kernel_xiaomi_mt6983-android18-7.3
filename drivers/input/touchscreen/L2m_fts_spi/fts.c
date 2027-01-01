@@ -1203,13 +1203,22 @@ static ssize_t fts_gesture_mask_show(struct device *dev,
 			logError(1, "%s fts_gesture_mask_store: ERROR %08X\n",
 				 tag, res);
 		}
-	}
-	res |= check_feature_feasibility(info, FEAT_SEL_GESTURE);
-	temp = isAnyGestureActive();
-	if (res >= OK || temp == FEAT_DISABLE)
-		info->gesture_enabled = temp;
 
-	logError(1, "%s fts_gesture_mask_store: Gesture Enabled = %d\n", tag,
+		/*
+		 * Only apply a pending sysfs mask write here.  When the host
+		 * configures double-tap through xiaomi_touch (Touch_Doubletap_Mode),
+		 * mask[0] is 0 and isAnyGestureActive() reports FEAT_DISABLE.
+		 * Updating gesture_enabled in that case made a plain read of this
+		 * attribute silently disable DT2W (screen-off then entered
+		 * "Sense OFF" and fts_pm_suspend no longer enabled irq wake).
+		 */
+		res |= check_feature_feasibility(info, FEAT_SEL_GESTURE);
+		temp = isAnyGestureActive();
+		if (res >= OK || temp == FEAT_DISABLE)
+			info->gesture_enabled = temp;
+	}
+
+	logError(1, "%s fts_gesture_mask_show: Gesture Enabled = %d\n", tag,
 		 info->gesture_enabled);
 
 	all_strbuff = kzalloc(size, GFP_KERNEL);
@@ -4604,7 +4613,11 @@ static void fts_gesture_event_handler(struct fts_ts_info *info,
 #ifdef FTS_FOD_AREA_REPORT
 		if (event[2] == GEST_ID_LONG_PRESS) {
 			if (!fts_fingerprint_is_enable()) {
-				logError(1, "%s %s fod is not enabled,don't need to report fod event\n", tag, __func__);
+				/* The FW reports GEST_ID_LONG_PRESS for every scan frame
+				 * (~240Hz) while a finger touches the FOD area.  Logging this
+				 * at level 1 flooded dmesg/logd (30+ lines per touch), so keep
+				 * it out of the normal build. */
+				logError(0, "%s %s fod is not enabled,don't need to report fod event\n", tag, __func__);
 				goto gesture_done;
 			}
 			if (!info->fod_down) {

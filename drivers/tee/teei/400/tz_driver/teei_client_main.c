@@ -21,6 +21,7 @@
 #include <linux/platform_device.h>
 #include <linux/of.h>
 #include <linux/of_platform.h>
+#include <linux/ratelimit.h>
 #include <linux/sched.h>
 
 #define TEEI_SWITCH_BIG_CORE
@@ -339,13 +340,27 @@ int get_current_cpuid(void)
  * thread is not guaranteed to stay on the core selected at probe time, and
  * issuing a call from a different core than the one the TEE was told about
  * upsets the secure side.
+ *
+ * The probe path binds the switch thread to the chosen core with
+ * kthread_bind_mask() (PF_NO_SETAFFINITY), so in the steady state this is a
+ * no-op; the N_SWITCH_CORE (0xb4000008) fastcall it issues on a mismatch can
+ * corrupt ISEE 4.5, which does not track per-core secure context, leaving
+ * NT_SCHED_T stuck in SMC_CALL_INTERRUPTED_IRQ (0x54).  If a CPU hotplug
+ * ever moved the thread, a rate-limited warning tells us so instead of
+ * silently re-issuing the call on every SMC.
  */
+DEFINE_RATELIMIT_STATE(teei_sync_warn_rs, 5 * HZ, 1);
+
 void teei_sync_current_cpu(void)
 {
 	unsigned int cpu = raw_smp_processor_id();
 
 	if ((int)cpu == current_cpu_id)
 		return;
+
+	if (!__ratelimit(&teei_sync_warn_rs))
+		IMSG_PRINTK("TEEI: switch thread on cpu%d, TEE context on cpu%d; "
+				"N_SWITCH_CORE issued\n", cpu, current_cpu_id);
 
 	teei_move_cpu_context(cpu, current_cpu_id);
 	current_cpu_id = cpu;

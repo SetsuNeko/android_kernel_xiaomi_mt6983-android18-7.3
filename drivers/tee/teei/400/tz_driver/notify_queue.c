@@ -103,6 +103,24 @@ static int init_nq_head(unsigned long buffer_addr, unsigned int type)
 	return 0;
 }
 
+/*
+ * daumier: the NS->TEE notify-queue head lives in shared memory.  A boot-time
+ * corruption of max_count/put_index was observed once (add_nq_entry wrote
+ * through a garbage index and panicked the kernel in teei_daemon).  Validate
+ * the head before indexing the queue and reinitialise it if it is unusable,
+ * so a corrupt head cannot turn into an Oops.
+ */
+static bool nq_head_is_valid(const struct NQ_head *head)
+{
+	if (!head)
+		return false;
+	if (head->max_count == 0 || head->max_count > BLOCK_MAX_COUNT)
+		return false;
+	if (head->put_index >= head->max_count)
+		return false;
+	return true;
+}
+
 int add_nq_entry(unsigned long long cmd_ID, unsigned long long sub_cmd_ID,
 			unsigned long long block_p, unsigned long long p0,
 			unsigned long long p1, unsigned long long p2)
@@ -114,6 +132,12 @@ int add_nq_entry(unsigned long long cmd_ID, unsigned long long sub_cmd_ID,
 	mutex_lock(&(g_nq_stat.nt_t_mutex));
 
 	temp_head = (struct NQ_head *)nt_t_buffer;
+	if (!nq_head_is_valid(temp_head)) {
+		IMSG_ERROR("invalid NS->TEE NQ head (max=%llu put=%llu), resetting\n",
+			   temp_head ? temp_head->max_count : 0,
+			   temp_head ? temp_head->put_index : 0);
+		init_nq_head(nt_t_buffer, 0x00);
+	}
 	temp_entry = (struct NQ_entry *)(nt_t_buffer + NQ_BLOCK_SIZE
 				+ temp_head->put_index * NQ_BLOCK_SIZE);
 
@@ -157,6 +181,12 @@ int add_bdrv_nq_entry(unsigned long long cmd_ID, unsigned long long sub_cmd_ID,
 	mutex_lock(&(g_nq_stat.nt_t_mutex));
 
 	temp_head = (struct NQ_head *)nt_t_bdrv_buffer;
+	if (!nq_head_is_valid(temp_head)) {
+		IMSG_ERROR("invalid NS->TEE bdrv NQ head (max=%llu put=%llu), resetting\n",
+			   temp_head ? temp_head->max_count : 0,
+			   temp_head ? temp_head->put_index : 0);
+		init_nq_head(nt_t_bdrv_buffer, 0x03);
+	}
 	temp_entry = (struct NQ_entry *)(nt_t_bdrv_buffer + NQ_BLOCK_SIZE
 				+ temp_head->put_index * NQ_BLOCK_SIZE);
 
@@ -195,6 +225,11 @@ struct NQ_entry *get_nq_entry(void)
 	unsigned long long get = 0;
 
 	temp_head = (struct NQ_head *)t_nt_buffer;
+	if (!nq_head_is_valid(temp_head)) {
+		IMSG_ERROR("invalid TEE->NS NQ head, resetting\n");
+		init_nq_head(t_nt_buffer, 0x01);
+		return NULL;
+	}
 
 	put = temp_head->put_index;
 

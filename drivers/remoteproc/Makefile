@@ -41,3 +41,10 @@ obj-$(CONFIG_TI_K3_DSP_REMOTEPROC)	+= ti_k3_dsp_remoteproc.o ti_k3_common.o
 obj-$(CONFIG_TI_K3_M4_REMOTEPROC)	+= ti_k3_m4_remoteproc.o ti_k3_common.o
 obj-$(CONFIG_TI_K3_R5_REMOTEPROC)	+= ti_k3_r5_remoteproc.o ti_k3_common.o
 obj-$(CONFIG_XLNX_R5_REMOTEPROC)	+= xlnx_r5_remoteproc.o
+
+mtk_ccd_remoteproc-objs			:= mtk_ccd.o mtk_ccd_mem.o
+obj-$(CONFIG_MTK_CCD_REMOTEPROC)	+= mtk_ccd_remoteproc.o
+obj-$(CONFIG_MTK_CCU_RPROC)		+= mtk_ccu.o
+ccflags-y += -I$(srctree)/drivers/misc/mediatek/mtk-interconnect/ \
+	-I$(srctree)/drivers/misc/mediatek/include
+mtk_ccu-objs += mtk_ccu_isp71.o mtk_ccu_common.o mtk_ccu_ipi.o

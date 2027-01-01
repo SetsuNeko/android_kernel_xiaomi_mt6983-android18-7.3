@@ -994,6 +994,9 @@ static struct snd_soc_dai_driver cs35l41_dai[] = {
 
 static const struct snd_soc_component_driver soc_component_dev_cs35l41 = {
 	.name = "cs35l41-codec",
+	/* MTK machine driver refers to the codec DAI by its legacy instance name
+	 * ("cs35l41.6-0040"/"cs35l41.6-0041"), as the 5.10 vendor driver did. */
+	.legacy_dai_naming = 1,
 	.probe = cs35l41_component_probe,
 	.remove = cs35l41_component_remove,
 

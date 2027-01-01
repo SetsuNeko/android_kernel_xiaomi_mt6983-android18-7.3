@@ -897,3 +897,18 @@ obj-$(CONFIG_SND_SOC_LPASS_TX_MACRO)	+= snd-soc-lpass-tx-macro.o
 
 # Mux
 obj-$(CONFIG_SND_SOC_SIMPLE_MUX)	+= snd-soc-simple-mux.o
+
+# MediaTek vendor audio codec include paths (5.10 parity): mt6338-accdet.c uses scp.h
+# and MTK codecs use sound/soc/mediatek/common headers.
+ifneq ($(CONFIG_MTK_TINYSYS_SCP_SUPPORT),)
+ccflags-y += -I$(srctree)/drivers/misc/mediatek/scp/include
+endif
+ifneq ($(CONFIG_SND_SOC_MEDIATEK),)
+ccflags-y += -I$(srctree)/sound/soc/mediatek/common
+endif
+
+# MediaTek MT6338 codec + NXP TFA98xx smart amp
+snd-soc-mt6338-objs := mt6338.o
+obj-$(CONFIG_SND_SOC_MT6338) += snd-soc-mt6338.o
+obj-$(CONFIG_SND_SOC_MT6338_ACCDET) += mt6338-accdet.o
+obj-$(CONFIG_SND_SOC_TFA9874) += tfa98xx/

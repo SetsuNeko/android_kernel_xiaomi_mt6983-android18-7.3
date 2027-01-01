@@ -12,3 +12,11 @@ obj-$(CONFIG_SND_SOC_MT8195) += mt8195/
 obj-$(CONFIG_SND_SOC_MT8365) += mt8365/
 obj-$(CONFIG_SND_SOC_MT8189) += mt8189/
 obj-$(CONFIG_SND_SOC_MT8196) += mt8196/
+ifneq ($(wildcard $(srctree)/sound/soc/mediatek/mt6983),)
+obj-$(CONFIG_SND_SOC_MT6983) += mt6983/
+endif
+# audio sound dsp related code
+obj-$(CONFIG_SND_SOC_MTK_AUDIO_DSP) += audio_dsp/
+# include path (vendor sound)
+subdir-ccflags-y += -Wno-error -I$(srctree)/drivers/misc/mediatek/include/mt-plat
+subdir-ccflags-y += -Wno-error -I$(srctree)/drivers/misc/mediatek/include

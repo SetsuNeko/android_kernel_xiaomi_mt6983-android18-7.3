@@ -1269,8 +1269,20 @@ int cs35l41_global_enable(struct device *dev, struct regmap *regmap, enum cs35l4
 		ret = regmap_read_poll_timeout(regmap, CS35L41_IRQ1_STATUS1,
 					int_status, int_status & pup_pdn_mask,
 					1000, 100000);
-		if (ret)
-			dev_err(dev, "Enable(%d) failed: %d\n", enable, ret);
+		if (ret) {
+			/*
+			 * daumier: the stock 5.10 CS35L41 driver only sets
+			 * GLOBAL_EN and waits 1ms; it does not require PUP_DONE/
+			 * PDN_DONE to be observed.  On this firmware/board the
+			 * status bit is not latched, which made PRE_PMU fail with
+			 * -ETIMEDOUT and aborted the DAPM power-up sequence even
+			 * though GLOBAL_EN was already written.  Log and continue
+			 * so the speaker/receiver amps can be enabled.
+			 */
+			dev_warn(dev, "Enable(%d) status wait timed out: %d (ignored)\n",
+				 enable, ret);
+			ret = 0;
+		}
 
 		/* Clear PUP/PDN status */
 		regmap_write(regmap, CS35L41_IRQ1_STATUS1, pup_pdn_mask);
@@ -1286,8 +1298,23 @@ int cs35l41_global_enable(struct device *dev, struct regmap *regmap, enum cs35l4
 		ret = regmap_read_poll_timeout(regmap, CS35L41_IRQ1_STATUS1,
 					int_status, int_status & pup_pdn_mask,
 					1000, 100000);
-		if (ret)
-			dev_err(dev, "Enable(%d) failed: %d\n", enable, ret);
+		if (ret) {
+			/*
+			 * daumier: the stock 5.10 CS35L41 driver only sets
+			 * GLOBAL_EN and waits ~1 ms; it does not require
+			 * PUP_DONE/PDN_DONE to be observed. On this board and
+			 * firmware the status bit is not latched, which made
+			 * PRE_PMU fail with -ETIMEDOUT and aborted the DAPM
+			 * power-up even though GLOBAL_EN had been written.
+			 * Log and continue so the speaker/receiver amps can be
+			 * enabled; this path is the one used by daumier because
+			 * no cirrus,boost-type property is present (default
+			 * CS35L41_INT_BOOST).
+			 */
+			dev_warn(dev, "Enable(%d) status wait timed out: %d (ignored)\n",
+				 enable, ret);
+			ret = 0;
+		}
 
 		/* Clear PUP/PDN status */
 		regmap_write(regmap, CS35L41_IRQ1_STATUS1, pup_pdn_mask);

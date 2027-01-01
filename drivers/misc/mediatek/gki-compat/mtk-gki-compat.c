@@ -117,6 +117,13 @@ int __weak exec_ccci_kern_func_by_md_id(int md_id, unsigned int id, char *buf,
 }
 EXPORT_SYMBOL_GPL(exec_ccci_kern_func_by_md_id);
 
+/*
+ * The audio stack (sound/soc/mediatek/common/mtk-afe-external.c) and the
+ * AudioDSP driver (drivers/misc/mediatek/adsp/adsp_feature_table.c) provide
+ * strong definitions of these helpers once enabled; the weak stubs must then
+ * be compiled out or modpost reports duplicate exports.
+ */
+#if !IS_ENABLED(CONFIG_SND_SOC_MEDIATEK)
 int __weak register_3way_semaphore_notifier(struct notifier_block *nb)
 {
 	return 0;
@@ -128,13 +135,24 @@ int __weak unregister_3way_semaphore_notifier(struct notifier_block *nb)
 	return 0;
 }
 EXPORT_SYMBOL_GPL(unregister_3way_semaphore_notifier);
+#endif
 
+#if !IS_ENABLED(CONFIG_MTK_AUDIODSP_SUPPORT)
 bool __weak is_adsp_feature_in_active(void)
 {
 	return false;
 }
 EXPORT_SYMBOL_GPL(is_adsp_feature_in_active);
+#endif
 
+/*
+ * CCU weak stubs: only needed when the camera/CCU remoteproc stack is not
+ * built in (e.g. audio-only debug builds).  When CONFIG_MTK_CCU_RPROC is
+ * enabled the strong definitions in drivers/remoteproc/mtk_ccu_ipi.c are
+ * linked instead; keeping both exported would make modpost complain about
+ * duplicate exports.
+ */
+#if !IS_ENABLED(CONFIG_MTK_CCU_RPROC)
 int __weak mtk_ccu_rproc_ipc_send(struct platform_device *pdev,
 				  enum mtk_ccu_feature_type feature,
 				  uint32_t msg_id, void *buf, uint32_t len)
@@ -159,6 +177,7 @@ int __weak mtk_ccu_rproc_get_inforeg(struct platform_device *pdev,
 	return -ENODEV;
 }
 EXPORT_SYMBOL_GPL(mtk_ccu_rproc_get_inforeg);
+#endif
 
 MODULE_DESCRIPTION("MediaTek GKI compatibility shim");
 MODULE_LICENSE("GPL");
