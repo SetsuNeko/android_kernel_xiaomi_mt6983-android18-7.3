@@ -1064,8 +1064,7 @@ host_csr_only:
 #if (CFG_BT_ATF_SUPPORT == 1)
 	bgfsys_power_on_dump_cr_smc(SMC_BT_PWR_ON_DUMP_CR_OPID);
 #else
-	uint32_t i;
-	uint32_t val_w, val_r;
+	uint32_t val_w;
 	for(i = 0x0F; i >= 0x01; i--) {
 		val_w = (i << 16) + 0x0001;
 		REG_WRITEL(CONN_HOST_CSR_TOP_START + 0x0128, val_w);
@@ -1183,10 +1182,6 @@ static inline int32_t bgfsys_power_on(void)
 		goto error;
 #else
 	uint32_t value;
-	int32_t retry = POS_POLLING_RTY_LMT;
-	uint32_t delay_ms = 5;
-	uint32_t mcu_idle, mcu_pc;
-	uint8_t *base = NULL;
 	/* reset n10 cpu core */
 	CLR_BIT(CONN_INFRA_RGU_BGFSYS_CPU_SW_RST, BGF_CPU_SW_RST_B);
 
@@ -1469,10 +1464,10 @@ error:
 static inline int32_t bgfsys_power_off(void)
 {
 	uint32_t value = 0;
-	//int32_t retry = POS_POLLING_RTY_LMT;
+	int32_t retry = POS_POLLING_RTY_LMT;
 	int32_t ret = 0;
-	//uint32_t addr = 0;
-	//uint32_t *remap_addr = NULL;
+	uint32_t addr = 0;
+	uint32_t *remap_addr = NULL;
 
 	/* wake up conn_infra */
 	ret = bgfsys_check_conninfra_ready();
@@ -1482,12 +1477,6 @@ static inline int32_t bgfsys_power_off(void)
         ret = bgfsys_power_off_smc(SMC_BT_PWR_OFF_TOP_CONSYS_MCU_OPID, 0);
         BTMTK_INFO("bgfsys_power_off_smc top, ret = %d", ret);
 #else
-        uint32_t value = 0;
-        int32_t retry = POS_POLLING_RTY_LMT;
-        int32_t ret = 0;
-        uint32_t addr = 0;
-        uint32_t *remap_addr = NULL;
-
 	/* enable bt2conn slp_prot tx en */
 	SET_BIT(CONN_INFRA_BT2CONN_GALS_SLP_CTL, BT2CONN_SLP_PROT_TX_EN_B);
 	/* polling bt2conn slp_prot tx ack until it is asserted */
@@ -1574,8 +1563,6 @@ static inline int32_t bgfsys_power_off(void)
         ret = bgfsys_power_off_smc(SMC_BT_PWR_OFF_END_CONSYS_MCU_OPID, value);
         BTMTK_INFO("bgfsys_power_off_smc end, ret = %d", ret);
 #else
-	uint32_t addr = 0;
-	uint32_t *remap_addr = NULL;
 	/* Disable A-die top_ck_en_2
 	 * 0x18003128	WR	0x18003128[0] == 1'b0
 	 * 0x18003128	POLLING 0x18003128[1] == 1'b0

@@ -41,11 +41,17 @@ ccflags-y += -D CONNAC20_CHIPID=$(BT_PLATFORM)
 $(info $(LOG_TAG) BT_PLATFORM = $(BT_PLATFORM))
 $(info $(LOG_TAG) srctree = $(srctree))
 
-# MT6983 (daumier): same feature set as ALPS 6983 btif build
+# MT6983 (daumier): match the stock daumier 5.10 bt_drv_6983.ko ABI
+#  - stock ATF does not implement MTK_SIP_KERNEL_BT_CONTROL (SIP 0x536): the
+#    stock module contains the direct-register power-on strings and no SMC
+#    strings, so use the direct register path (CFG_BT_ATF_SUPPORT=0).
+#  - stock vendor firmware is the 5.10 ROM patch set in /vendor/firmware
+#    (soc7_0_ram_mcu_1_1_hdr.bin / soc7_0_ram_bt_1_1_hdr.bin), so use the
+#    ROM-patch download path (SUPPORT_BIN2IMG=0), not bin-to-img.
 ifneq ($(filter 6983, $(BT_PLATFORM)),)
     ccflags-y += -D SUPPORT_BEIF=0
-    ccflags-y += -D SUPPORT_BIN2IMG=1
-    ccflags-y += -D CFG_BT_ATF_SUPPORT=1
+    ccflags-y += -D SUPPORT_BIN2IMG=0
+    ccflags-y += -D CFG_BT_ATF_SUPPORT=0
     ccflags-y += -D DTS_REORDERED=0
     ccflags-y += -D BT_COREDUMP_CHECK=0
     ccflags-y += -D BT_ANTENNA_CFG=1

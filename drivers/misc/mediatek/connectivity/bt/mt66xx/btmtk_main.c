@@ -4170,8 +4170,17 @@ void __exit main_driver_exit(void)
 	main_exit();
 }
 
+#ifndef MTK_WCN_REMOVE_KERNEL_MODULE
+/*
+ * Module mode: the BT char device is initialized from this module_init.
+ * Built-in mode (MTK_WCN_REMOVE_KERNEL_MODULE): conninfra calls
+ * do_bluetooth_drv_init() -> mtk_wcn_stpbt_drv_init() -> main_driver_init()
+ * once during conninfra probe; keeping this module_init as well would run
+ * main_driver_init() twice and tear the driver down on the second call.
+ */
 module_init(main_driver_init);
 module_exit(main_driver_exit);
+#endif
 
 /**
  * Module Common Information
