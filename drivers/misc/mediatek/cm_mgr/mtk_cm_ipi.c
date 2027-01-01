@@ -52,7 +52,7 @@ unsigned int cm_mgr_to_sspm_command(unsigned int cmd, unsigned int val)
 	cm_ipi_d.arg = val;
 
 
-	if (cm_sspm_ready != 1) {
+	if (cm_sspm_ready != 1 || !_tinfo || !_tinfo->ph) {
 		pr_info("cm ipi not ready, skip cmd=%d\n", cm_ipi_d.cmd);
 		goto error;
 	}
@@ -77,6 +77,11 @@ void cm_ipi_init(void)
 	unsigned int ret;
 
 	_tinfo = get_scmi_tinysys_info();
+	if (!_tinfo || !_tinfo->sdev) {
+		pr_info("cm ipi: scmi tinysys not ready\n");
+		cm_sspm_ready = -1;
+		return;
+	}
 
 	ret = of_property_read_u32(_tinfo->sdev->dev.of_node, "scmi_cm",
 			&scmi_cm_id);

@@ -13,6 +13,8 @@
 u16 mml_sys_get_reg_ready_sel(struct mml_comp *comp);
 struct mml_sys *mml_sys_create(struct platform_device *pdev,
 	const struct component_ops *comp_ops);
+struct mml_sys *mml_sys_create_out(struct platform_device *pdev,
+	const struct component_ops *comp_ops, struct mml_sys **out_sys);
 void mml_sys_destroy(struct platform_device *pdev, struct mml_sys *sys,
 	const struct component_ops *comp_ops);
 int mml_sys_bind(struct device *dev, struct device *master,

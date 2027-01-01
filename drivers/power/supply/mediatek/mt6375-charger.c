@@ -985,8 +985,14 @@ static void mt6375_chg_attach_pre_process(struct mt6375_chg_data *ddata,
 	       mt6375_attach_trig_names[trig], attach);
 
 	usb_get_property(USB_PROP_TYPEC_MODE, &typec_mode);
-	/* if attach trigger is not match, ignore it */
-	if (pdata->attach_trig != trig && typec_mode != POWER_SUPPLY_TYPEC_SINK_AUDIO_ADAPTER) {
+	/*
+	 * daumier: accept PWR_RDY (hardware VBUS state) trigger as well.
+	 * The 7.3 typec/tcpc stack does not deliver TYPEC attach to this driver,
+	 * so with attach_trig == ATTACH_TRIG_TYPEC the BC12 detection never runs,
+	 * mtk_charger sees charger type UNKNOWN and never enables charging.
+	 */
+	if (pdata->attach_trig != trig && trig != ATTACH_TRIG_PWR_RDY &&
+	    typec_mode != POWER_SUPPLY_TYPEC_SINK_AUDIO_ADAPTER) {
 		mt_dbg(ddata->dev, "trig=%s ignored typec_mode =%d\n",
 		       mt6375_attach_trig_names[trig], typec_mode);
 		return;

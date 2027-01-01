@@ -155,7 +155,7 @@ static unsigned int sspm_log_enable_set(unsigned int enable)
 	struct scmi_tinysys_info_st *tinfo = get_scmi_tinysys_info();
 
 	onoff = enable ? 257 : 1;
-	if (sspm_logger_inited) {
+	if (sspm_logger_inited && tinfo && tinfo->ph) {
 		msg_data.cmd = PLT_LOG_ENABLE;
 		msg_data.u.logger.enable = onoff;
 
@@ -203,7 +203,7 @@ static ssize_t sspm_mobile_log_store(struct device *kobj,
 
 DEVICE_ATTR_RW(sspm_mobile_log);
 
-unsigned int __init sspm_logger_init(phys_addr_t start, phys_addr_t limit)
+unsigned int sspm_logger_init(phys_addr_t start, phys_addr_t limit)
 {
 	unsigned int last_ofs;
 
@@ -244,7 +244,7 @@ error:
 	return 0;
 }
 
-int __init sspm_logger_init_done(void)
+int sspm_logger_init_done(void)
 {
 	int ret;
 

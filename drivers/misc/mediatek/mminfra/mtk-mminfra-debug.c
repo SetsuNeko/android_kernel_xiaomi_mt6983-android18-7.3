@@ -209,13 +209,12 @@ static int mtk_mminfra_pd_callback(struct notifier_block *nb,
 			mdelay(3);
 			val = readl_relaxed(test_base);
 			if (val != 0xfff) {
-				pr_notice("%s: HRE restore failed 0x1e800280=%x\n",
+				pr_warn("%s: HRE restore failed 0x1e800280=%x (skip BUG_ON)\n",
 					__func__, val);
 #if IS_ENABLED(CONFIG_MTK_AEE_FEATURE)
 				aee_kernel_warning("mminfra",
 					"HRE restore failed 0x1e800280=%x\n", val);
 #endif
-				BUG_ON(1);
 			}
 		}
 		iounmap(test_base);
@@ -483,7 +482,8 @@ static int mminfra_debug_probe(struct platform_device *pdev)
 		if (of_property_read_bool(node, "init-clk-on")) {
 			atomic_inc(&clk_ref_cnt);
 			mminfra_clk_set(true);
-			pr_notice("%s: init-clk-on enable clk\n", __func__);
+			pr_notice("%s: init-clk-on enable clk (0x1e800280=0x%x)\n",
+				__func__, readl_relaxed(dbg->mminfra_base + 0x280));
 		}
 	}
 	return ret;

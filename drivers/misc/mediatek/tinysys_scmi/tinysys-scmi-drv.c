@@ -25,6 +25,8 @@ EXPORT_SYMBOL(get_scmi_tinysys_info);
 int scmi_tinysys_common_set(const struct scmi_protocol_handle *ph, u32 feature_id,
 	u32 p1, u32 p2, u32 p3, u32 p4, u32 p5)
 {
+	if (!tinysys_ops || !ph)
+		return -ENODEV;
 	return tinysys_ops->common_set(ph, feature_id, p1, p2, p3, p4, p5);
 }
 EXPORT_SYMBOL(scmi_tinysys_common_set);
@@ -32,6 +34,8 @@ EXPORT_SYMBOL(scmi_tinysys_common_set);
 int scmi_tinysys_common_get(const struct scmi_protocol_handle *ph, u32 feature_id,
 	u32 p1, struct scmi_tinysys_status *rvalue)
 {
+	if (!tinysys_ops || !ph)
+		return -ENODEV;
 	return tinysys_ops->common_get(ph, feature_id, p1, rvalue);
 }
 EXPORT_SYMBOL(scmi_tinysys_common_get);
@@ -64,7 +68,11 @@ int scmi_tinysys_event_notify(u32 feature_id, u32 notify_enable)
 {
 	int ret;
 	u32 f_id = feature_id;
-	const struct scmi_handle *handle = t_info->sdev->handle;
+	const struct scmi_handle *handle;
+
+	if (!t_info || !t_info->sdev || !t_info->sdev->handle)
+		return -ENODEV;
+	handle = t_info->sdev->handle;
 
 	if(notify_enable) {
 		ret = handle->notify_ops->event_notifier_register(handle, SCMI_PROTOCOL_TINYSYS,

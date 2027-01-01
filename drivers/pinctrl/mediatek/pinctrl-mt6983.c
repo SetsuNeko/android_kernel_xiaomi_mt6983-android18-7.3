@@ -1495,8 +1495,15 @@ static const struct mtk_pin_reg_calc mt6983_reg_cals[PINCTRL_PIN_REG_MAX] = {
 	[PINCTRL_PIN_REG_PUPD] = MTK_RANGE(mt6983_pin_pupd_range),
 	[PINCTRL_PIN_REG_R0] = MTK_RANGE(mt6983_pin_r0_range),
 	[PINCTRL_PIN_REG_R1] = MTK_RANGE(mt6983_pin_r1_range),
-	[PINCTRL_PIN_REG_DRV_EH] = MTK_RANGE(mt6983_pin_eh_range),
+	[PINCTRL_PIN_REG_DRV_ADV] = MTK_RANGE(mt6983_pin_eh_range),
 	[PINCTRL_PIN_REG_RSEL] = MTK_RANGE(mt6983_pin_rsel_range),
+};
+
+static const char * const mt6983_pinctrl_register_base_names[] = {
+	"gpio", "iocfg_rm", "iocfg_rt", "iocfg_rmm",
+	"iocfg_bl", "iocfg_bm", "iocfg_br", "iocfg_brr",
+	"iocfg_lb", "iocfg_lm", "iocfg_rtt", "iocfg_tr",
+	"iocfg_tl", "iocfg_lt",
 };
 
 static const struct mtk_eint_hw mt6983_eint_hw = {
@@ -1518,6 +1525,8 @@ static const struct mtk_pin_soc mt6983_data = {
 	.ngrps = ARRAY_SIZE(mtk_pins_mt6983),
 	.nfuncs = 8,
 	.gpio_m = 0,
+	.base_names = mt6983_pinctrl_register_base_names,
+	.nbase_names = ARRAY_SIZE(mt6983_pinctrl_register_base_names),
 	.capability_flags = FLAG_RACE_FREE_ACCESS
 				| FLAG_DRIVE_SET_RAW,
 	.pull_type = mt6983_pull_type,
@@ -1525,8 +1534,9 @@ static const struct mtk_pin_soc mt6983_data = {
 	.eint_pin = mt6983_eint_pin,
 	.bias_set_combo = mtk_pinconf_bias_set_combo,
 	.bias_get_combo = mtk_pinconf_bias_get_combo,
-	.drive_set = mtk_pinconf_drive_set_rev1,
-	.drive_get = mtk_pinconf_drive_get_rev1,
+	/* daumier: restore 5.10 FLAG_DRIVE_SET_RAW behaviour for NODRV-capable pins (e.g. SPI5 eSE) */
+	.drive_set = mtk_pinconf_drive_set_raw,
+	.drive_get = mtk_pinconf_drive_get_raw,
 	.adv_drive_set = mtk_pinconf_adv_drive_set_raw,
 	.adv_drive_get = mtk_pinconf_adv_drive_get_raw,
 };

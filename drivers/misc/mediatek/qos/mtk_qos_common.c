@@ -19,6 +19,10 @@
 #include "mtk_qos_sysfs.h"
 #include "mtk_qos_share.h"
 #include "mtk_qos_common.h"
+#ifdef MTK_SCMI
+#include <linux/scmi_protocol.h>
+#include <tinysys-scmi.h>
+#endif
 
 struct mtk_qos *m_qos;
 static void __iomem *qos_sram_base;
@@ -105,6 +109,15 @@ int mtk_qos_probe(struct platform_device *pdev,
 	struct mtk_qos *qos;
 	struct device_node *node = pdev->dev.of_node;
 	int ret;
+
+#ifdef MTK_SCMI
+	{
+		struct scmi_tinysys_info_st *tinfo = get_scmi_tinysys_info();
+
+		if (!tinfo || !tinfo->sdev)
+			return -EPROBE_DEFER;
+	}
+#endif
 
 	qos = devm_kzalloc(&pdev->dev, sizeof(*qos), GFP_KERNEL);
 	if (!qos)

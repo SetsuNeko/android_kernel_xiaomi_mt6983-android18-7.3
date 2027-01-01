@@ -164,8 +164,10 @@ static int fh_plt_drv_probe(struct platform_device *pdev)
 
 	mtk_fh_set_rate = _mtk_fh_set_rate;
 
-	/* convert dt to data */
-	array = parse_dt(pdev);
+	/* convert dt to data (reuse on -EPROBE_DEFER retry) */
+	array = get_dts_array();
+	if (!array)
+		array = parse_dt(pdev);
 
 	/* init every subsys */
 	while (*init_call != NULL) {
@@ -179,11 +181,11 @@ static int fh_plt_drv_probe(struct platform_device *pdev)
 		struct fh_hdlr *hdlr = array->hdlr;
 
 		if (!hdlr) {
-			FHDBG("hdlr is NULL!!! <%s,%s,%s>\n",
+			FHDBG("hdlr is NULL!!! <%s,%s,%s> (deferring)\n",
 					array->pll_name,
 					array->domain,
 					array->method);
-			return -1;
+			return -EPROBE_DEFER;
 		}
 	}
 

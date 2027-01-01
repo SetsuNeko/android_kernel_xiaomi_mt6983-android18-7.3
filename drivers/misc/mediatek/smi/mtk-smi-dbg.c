@@ -628,7 +628,7 @@ static s32 mtk_smi_dbg_parse(struct platform_device *pdev,
 		return -EINVAL;
 	node[id].pa = res->start;
 
-	va = devm_ioremap(&pdev->dev, res->start, 0x1000);
+	va = ioremap(res->start, 0x1000);
 	if (IS_ERR(va))
 		return PTR_ERR(va);
 	node[id].va = va;
@@ -725,7 +725,7 @@ static s32 mtk_smi_dbg_probe(struct mtk_smi_dbg *smi)
 			return -EINVAL;
 		smi->rsi[id].pa = res->start;
 
-		va = devm_ioremap(&pdev->dev, res->start, 0x1000);
+		va = ioremap(res->start, 0x1000);
 		if (IS_ERR(va))
 			return PTR_ERR(va);
 		smi->rsi[id].va = va;

@@ -999,7 +999,11 @@ static void mml_record_init(struct mml_dev *mml)
 static int sys_bind(struct device *dev, struct device *master, void *data)
 {
 	struct mml_dev *mml = dev_get_drvdata(dev);
-	struct mml_sys *sys = mml->sys;
+	struct mml_sys *sys;
+
+	if (!mml || !mml->sys)
+		return -EPROBE_DEFER;
+	sys = mml->sys;
 
 	return mml_sys_bind(dev, master, sys, data);
 }
@@ -1007,9 +1011,11 @@ static int sys_bind(struct device *dev, struct device *master, void *data)
 static void sys_unbind(struct device *dev, struct device *master, void *data)
 {
 	struct mml_dev *mml = dev_get_drvdata(dev);
-	struct mml_sys *sys = mml->sys;
 
-	mml_sys_unbind(dev, master, sys, data);
+	if (!mml || !mml->sys)
+		return;
+
+	mml_sys_unbind(dev, master, mml->sys, data);
 }
 
 static const struct component_ops sys_comp_ops = {
@@ -1040,15 +1046,18 @@ static int mml_probe(struct platform_device *pdev)
 	mml->sram_data.type = TP_BUFFER;
 	mml->sram_data.flag = FG_POWER;
 
-	ret = comp_master_init(dev, mml);
-	if (ret) {
-		dev_err(dev, "failed to initialize mml component master\n");
-		goto err_init_master;
-	}
-	mml->sys = mml_sys_create(pdev, &sys_comp_ops);
+	platform_set_drvdata(pdev, mml);
+
+	mml->sys = mml_sys_create_out(pdev, &sys_comp_ops, &mml->sys);
 	if (IS_ERR(mml->sys)) {
 		ret = PTR_ERR(mml->sys);
 		dev_err(dev, "failed to init mml sys: %d\n", ret);
+		goto err_init_master;
+	}
+
+	ret = comp_master_init(dev, mml);
+	if (ret) {
+		dev_err(dev, "failed to initialize mml component master\n");
 		goto err_sys_add;
 	}
 
@@ -1097,14 +1106,14 @@ static int mml_probe(struct platform_device *pdev)
 	return 0;
 
 err_mbox_create:
-	mml_sys_destroy(pdev, mml->sys, &sys_comp_ops);
+	comp_master_deinit(dev);
 	for (i = 0; i < MML_MAX_CMDQ_CLTS; i++)
 		if (mml->cmdq_clts[i]) {
 			cmdq_mbox_destroy(mml->cmdq_clts[i]);
 			mml->cmdq_clts[i] = NULL;
 		}
 err_sys_add:
-	comp_master_deinit(dev);
+	mml_sys_destroy(pdev, mml->sys, &sys_comp_ops);
 err_init_master:
 	devm_kfree(dev, mml);
 	return ret;

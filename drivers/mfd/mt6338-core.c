@@ -198,7 +198,9 @@ static int mt6338_pmic_probe(struct i2c_client *client)
 		return PTR_ERR(mpi->regmap);
 	}
 	/* chip id check */
-	mt6338_check_id(mpi);
+	ret = mt6338_check_id(mpi);
+	if (ret < 0)
+		return ret;
 
 	/* mfd cell register */
 	ret = devm_mfd_add_devices(&client->dev, PLATFORM_DEVID_NONE,

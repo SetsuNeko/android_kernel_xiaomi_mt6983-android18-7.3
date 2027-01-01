@@ -1262,7 +1262,8 @@
 			#address-cells = <2>;
 			#size-cells = <2>;
 			ranges;
-			dr_mode = "otg";
+			dr_mode = "otg"; /* r57: restore stock otg so usb0 role switch registers -> extcon_usb probes -> charging */
+			role-switch-default-mode = "peripheral"; /* r58: default to device role so adb works while extcon_usb/charging also probes */
 			maximum-speed = "high-speed";
 			mediatek,force-vbus;
 			mediatek,clk-mgr;
@@ -7042,7 +7043,7 @@
 			<1>, /*MTK_DRM_OPT_MMQOS_SUPPORT*/
 			<1>, /*MTK_DRM_OPT_MMDVFS_SUPPORT*/
 			<0>, /*MTK_DRM_OPT_SODI_SUPPORT*/
-			<1>, /*MTK_DRM_OPT_IDLE_MGR*/
+			<0>, /*MTK_DRM_OPT_IDLE_MGR*/
 			<0>, /*MTK_DRM_OPT_IDLEMGR_SWTCH_DECOUPLE*/
 			<1>, /*MTK_DRM_OPT_IDLEMGR_BY_REPAINT*/
 			<0>, /*MTK_DRM_OPT_IDLEMGR_ENTER_ULPS*/

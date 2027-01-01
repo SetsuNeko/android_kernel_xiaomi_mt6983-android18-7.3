@@ -253,4 +253,7 @@ source "drivers/cdx/Kconfig"
 
 source "drivers/resctrl/Kconfig"
 
+source "drivers/nfc/nxp-i2c/Kconfig"
+source "drivers/p73-spi/Kconfig"
+
 endmenu

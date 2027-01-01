@@ -225,7 +225,7 @@ int mtk_ipi_device_reset(struct mtk_ipi_device *ipidev)
 	unsigned long flags = 0;
 	struct mtk_ipi_chan_table *chan_table;
 
-	if (!ipidev->table)
+	if (!ipidev || !ipidev->table)
 		return -ENXIO;
 
 	ipidev->ipi_inited = 0;
@@ -258,7 +258,7 @@ int mtk_ipi_register(struct mtk_ipi_device *ipidev, int ipi_id,
 {
 	struct mtk_mbox_pin_recv *pin_recv;
 
-	if (!ipidev->ipi_inited)
+	if (!ipidev || !ipidev->ipi_inited)
 		return IPI_DEV_ILLEGAL;
 
 	if (!msg)
@@ -289,7 +289,7 @@ int mtk_ipi_unregister(struct mtk_ipi_device *ipidev, int ipi_id)
 	unsigned long flags = 0;
 	struct mtk_mbox_pin_recv *pin_recv;
 
-	if (!ipidev->ipi_inited)
+	if (!ipidev || !ipidev->ipi_inited)
 		return IPI_DEV_ILLEGAL;
 
 	pin_recv = ipidev->table[ipi_id].pin_recv;
@@ -324,7 +324,7 @@ int mtk_ipi_send(struct mtk_ipi_device *ipidev, int ipi_id,
 	u64 timeover;
 	int ret = 1;
 
-	if (!ipidev->ipi_inited)
+	if (!ipidev || !ipidev->ipi_inited)
 		return IPI_DEV_ILLEGAL;
 
 	pin = ipidev->table[ipi_id].pin_send;
@@ -405,7 +405,7 @@ int mtk_ipi_recv(struct mtk_ipi_device *ipidev, int ipi_id)
 {
 	struct mtk_mbox_pin_recv *pin;
 
-	if (!ipidev->ipi_inited)
+	if (!ipidev || !ipidev->ipi_inited)
 		return IPI_DEV_ILLEGAL;
 
 	pin = ipidev->table[ipi_id].pin_recv;
@@ -435,7 +435,7 @@ int mtk_ipi_send_compl(struct mtk_ipi_device *ipidev, int ipi_id,
 	u64 timeover;
 	int ret;
 
-	if (!ipidev->ipi_inited)
+	if (!ipidev || !ipidev->ipi_inited)
 		return IPI_DEV_ILLEGAL;
 
 	pin_s = ipidev->table[ipi_id].pin_send;
@@ -567,7 +567,7 @@ int mtk_ipi_recv_reply(struct mtk_ipi_device *ipidev, int ipi_id,
 	unsigned long flags = 0;
 	int ret;
 
-	if (!ipidev->ipi_inited)
+	if (!ipidev || !ipidev->ipi_inited)
 		return IPI_DEV_ILLEGAL;
 
 	pin_r = ipidev->table[ipi_id].pin_recv;
@@ -627,6 +627,8 @@ EXPORT_SYMBOL(mtk_ipi_recv_reply);
 
 void mtk_ipi_tracking(struct mtk_ipi_device *ipidev, bool en)
 {
+	if (!ipidev || !ipidev->mbdev)
+		return;
 	ipidev->mbdev->log_enable = en;
 	pr_info("%s IPI tracking %s\n", ipidev->name, en ? "on" : "off");
 }

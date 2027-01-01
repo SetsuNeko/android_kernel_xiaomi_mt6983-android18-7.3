@@ -143,7 +143,7 @@ phys_addr_t mcupm_reserve_mem_get_size(unsigned int id)
 }
 EXPORT_SYMBOL_GPL(mcupm_reserve_mem_get_size);
 
-#if defined(MODULE)
+#if 1 /* Always use dynamic reserved-memory lookup (works both built-in and module) */
 static int mcupm_assign_memory_block(void)
 {
 	int ret = 0;
@@ -487,17 +487,10 @@ static int mcupm_device_probe(struct platform_device *pdev)
 		skip_logger = false;
 
 #ifdef CONFIG_OF_RESERVED_MEM
-#if defined(MODULE)
 	if (mcupm_map_memory_region()) {
 		pr_info("[MCUPM] Reserved Memory Failed\n");
 		return -ENOMEM;
 	}
-#else
-	if (mcupm_reserve_memory_init()) {
-		pr_info("[MCUPM] Reserved Memory Failed\n");
-		return -ENOMEM;
-	}
-#endif
 #endif
 
 	ret = mtk_ipi_init(pdev);

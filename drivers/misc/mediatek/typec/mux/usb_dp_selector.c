@@ -74,15 +74,20 @@ static int usb_dp_selector_probe(struct platform_device *pdev)
 	struct usb_dp_selector *uds;
 	struct typec_switch_desc sw_desc;
 
+	struct resource *res;
+
 	uds = devm_kzalloc(&pdev->dev, sizeof(*uds), GFP_KERNEL);
 	if (!uds)
 		return -ENOMEM;
 
 	uds->dev = dev;
 
-	uds->selector_reg_address = devm_platform_ioremap_resource_byname(pdev, "usb_dp_reg");
-	if (IS_ERR(uds->selector_reg_address))
-		return PTR_ERR(uds->selector_reg_address);
+	res = platform_get_resource_byname(pdev, IORESOURCE_MEM, "usb_dp_reg");
+	if (!res)
+		return -ENODEV;
+	uds->selector_reg_address = devm_ioremap(dev, res->start, resource_size(res));
+	if (!uds->selector_reg_address)
+		return -ENOMEM;
 
 	/* Setting Switch callback */
 	sw_desc.drvdata = uds;

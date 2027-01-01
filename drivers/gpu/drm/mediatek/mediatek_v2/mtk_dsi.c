@@ -3387,7 +3387,8 @@ static void mtk_dsi_destroy_conn_enc(struct mtk_dsi *dsi)
 		wakeup_source_unregister(prim_panel_wakelock);
 	}
 
-	drm_encoder_cleanup(&dsi->encoder);
+	if (dsi->encoder.dev)
+		drm_encoder_cleanup(&dsi->encoder);
 	/* Skip connector cleanup if creation was delegated to the bridge */
 	if (dsi->conn.dev)
 		drm_connector_cleanup(&dsi->conn);
@@ -8268,7 +8269,6 @@ static int mtk_dsi_bind(struct device *dev, struct device *master, void *data)
 	return 0;
 
 err_unregister:
-	mipi_dsi_host_unregister(&dsi->host);
 	mtk_ddp_comp_unregister(drm, &dsi->ddp_comp);
 	return ret;
 }
@@ -8287,7 +8287,6 @@ static void mtk_dsi_unbind(struct device *dev, struct device *master,
 #endif
 
 	mtk_dsi_destroy_conn_enc(dsi);
-	mipi_dsi_host_unregister(&dsi->host);
 	mtk_ddp_comp_unregister(drm, &dsi->ddp_comp);
 }
 

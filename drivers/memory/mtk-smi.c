@@ -312,8 +312,17 @@ EXPORT_SYMBOL_GPL(mtk_smi_larb_clamp);
 
 void mtk_smi_common_bw_set(struct device *dev, const u32 port, const u32 val)
 {
-	struct mtk_smi_larb *larb = dev_get_drvdata(dev);
-	struct mtk_smi *common = dev_get_drvdata(larb->smi_common);
+	struct mtk_smi_larb *larb;
+	struct mtk_smi *common;
+
+	if (!dev)
+		return;
+	larb = dev_get_drvdata(dev);
+	if (!larb || !larb->smi_common)
+		return;
+	common = dev_get_drvdata(larb->smi_common);
+	if (!common || !common->plat)
+		return;
 
 	if (port >= SMI_COMMON_LARB_NR_MAX) { /* max: 8 input larbs. */
 		dev_err(dev, "%s port invalid:%d, val:%u.\n", __func__,
@@ -333,7 +342,13 @@ EXPORT_SYMBOL_GPL(mtk_smi_common_bw_set);
 
 void mtk_smi_larb_bw_set(struct device *dev, const u32 port, const u32 val)
 {
-	struct mtk_smi_larb *larb = dev_get_drvdata(dev);
+	struct mtk_smi_larb *larb;
+
+	if (!dev)
+		return;
+	larb = dev_get_drvdata(dev);
+	if (!larb || !larb->larb_gen || !larb->larb_gen->bwl)
+		return;
 
 	if (port >= SMI_LARB_PORT_NR_MAX) { /* max: 32 ports for a larb */
 		dev_err(dev, "%s port invalid:%d, val:%u.\n", __func__,

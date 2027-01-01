@@ -663,7 +663,8 @@ static void mtk_dpi_unbind(struct device *dev, struct device *master,
 	struct mtk_dpi *dpi = dev_get_drvdata(dev);
 	struct drm_device *drm_dev = data;
 
-	drm_encoder_cleanup(&dpi->encoder);
+	if (dpi->encoder.dev)
+		drm_encoder_cleanup(&dpi->encoder);
 	mtk_ddp_comp_unregister(drm_dev, &dpi->ddp_comp);
 }
 

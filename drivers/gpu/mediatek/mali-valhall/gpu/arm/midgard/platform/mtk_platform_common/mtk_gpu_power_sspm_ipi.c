@@ -40,12 +40,23 @@ static void gpu_send_enable_ipi(unsigned int type, unsigned int enable)
 	int ret = 0;
 	struct gpu_pm_ipi_cmds ipi_cmd;
 	if (!ipi_register_flag) {
-		pr_info("ipi_register_flag fail");
+#ifdef CONFIG_MALI_SCMI_ENABLE
+		_tinfo = get_scmi_tinysys_info();
+		if (_tinfo && _tinfo->sdev &&
+		    !of_property_read_u32(_tinfo->sdev->dev.of_node, "scmi_gpupm", &gpu_pm_id))
+			ipi_register_flag = true;
+#endif
+		if (!ipi_register_flag) {
+			pr_info("ipi_register_flag fail\n");
+			return;
+		}
 	}
 
 	ipi_cmd.cmd = type;
 	ipi_cmd.power_statue= enable;
 #ifdef CONFIG_MALI_SCMI_ENABLE
+	if (!_tinfo || !_tinfo->ph)
+		return;
 	ret = scmi_tinysys_common_set(_tinfo->ph, gpu_pm_id,
 			ipi_cmd.cmd, ipi_cmd.power_statue, 0, 0, 0);
 #endif
@@ -214,12 +225,17 @@ int MTKGPUPower_model_init(void) {
 #ifdef CONFIG_MALI_SCMI_ENABLE
 	int ret;
 	_tinfo = get_scmi_tinysys_info();
-	ret = of_property_read_u32(_tinfo->sdev->dev.of_node, "scmi_gpupm",
-			&gpu_pm_id);
-	ipi_register_flag = true;
-	if (ret) {
-		pr_info("get scmi_qos fail, ret %d\n", ret);
+	if (!_tinfo || !_tinfo->sdev) {
+		pr_info("gpu power: scmi tinysys not ready yet\n");
 		ipi_register_flag = false;
+	} else {
+		ret = of_property_read_u32(_tinfo->sdev->dev.of_node, "scmi_gpupm",
+				&gpu_pm_id);
+		ipi_register_flag = true;
+		if (ret) {
+			pr_info("get scmi_gpupm fail, ret %d\n", ret);
+			ipi_register_flag = false;
+		}
 	}
 #endif
 

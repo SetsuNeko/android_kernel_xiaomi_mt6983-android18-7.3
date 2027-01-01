@@ -90,7 +90,6 @@ int mtk_common_gpufreq_bringup(void)
 int mtk_common_gpufreq_commit(int opp_idx)
 {
 	int ret = -1;
-
 	mutex_lock(&mfg_pm_lock);
 	if (opp_idx >= 0 && mtk_common_pm_is_mfg_active()) {
 #if defined(CONFIG_MTK_GPUFREQ_V2)

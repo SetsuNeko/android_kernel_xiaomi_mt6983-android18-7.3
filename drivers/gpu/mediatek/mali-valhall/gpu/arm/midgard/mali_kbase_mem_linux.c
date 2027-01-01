@@ -2593,6 +2593,7 @@ static vm_fault_t kbase_cpu_vm_fault(struct vm_fault *vmf)
 
 	map_start_pgoff = vma->vm_pgoff - map->region->start_pfn;
 
+
 	kbase_gpu_vm_lock(map->kctx);
 	if (unlikely(map->region->cpu_alloc->type == KBASE_MEM_TYPE_ALIAS)) {
 		struct kbase_aliased *aliased =

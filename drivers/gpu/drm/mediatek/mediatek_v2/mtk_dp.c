@@ -3835,8 +3835,11 @@ static int mtk_dp_bind(struct device *dev, struct device *master, void *data)
 
 	//mtk_dp->conn.kdev = drm->dev;
 	mtk_dp->aux.dev = mtk_dp->conn.kdev;
-	if (drm_dp_aux_register(&mtk_dp->aux))
+	ret = drm_dp_aux_register(&mtk_dp->aux);
+	if (ret) {
+		drm_encoder_cleanup(&mtk_dp->enc);
 		goto err_encoder_init;
+	}
 
 	DPTXFUNC("Successful\n");
 	return 0;
@@ -3851,7 +3854,18 @@ err_encoder_init:
 static void mtk_dp_unbind(struct device *dev, struct device *master,
 		void *data)
 {
+	struct mtk_dp *mtk_dp = dev_get_drvdata(dev);
+
 	DPTXFUNC();
+	if (!mtk_dp)
+		return;
+	drm_dp_aux_unregister(&mtk_dp->aux);
+	mtk_dp_aux_init(mtk_dp);
+	if (mtk_dp->enc.dev)
+		drm_encoder_cleanup(&mtk_dp->enc);
+	if (mtk_dp->conn.dev)
+		drm_connector_cleanup(&mtk_dp->conn);
+	mtk_dp->drm_dev = NULL;
 }
 
 static const struct component_ops mtk_dp_component_ops = {

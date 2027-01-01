@@ -1534,10 +1534,20 @@ int mtk_register_power_domains(struct platform_device *pdev,
 		 * software.  The unused domains will be switched off during
 		 * late_init time.
 		 */
-		if (MTK_SCPD_CAPS(scpd, MTK_SCPD_BYPASS_INIT_ON))
-			on = false;
-		else
+		if (MTK_SCPD_CAPS(scpd, MTK_SCPD_BYPASS_INIT_ON)) {
+			if (scpsys_domain_keep_on(scpd->data->name) &&
+			    ((MTK_SCPD_CAPS(scpd, MTK_SCPD_IS_PWR_CON_ON) &&
+			      scpsys_pwr_con_is_on(scpd) > 0) ||
+			     !strcmp(scpd->data->name, "mm_infra"))) {
+				on = !WARN_ON(genpd->power_on(genpd) < 0);
+				pr_info("scpsys: keep LK-on domain %s always_on (on=%d)\n",
+					scpd->data->name, on);
+			} else {
+				on = false;
+			}
+		} else {
 			on = !WARN_ON(genpd->power_on(genpd) < 0);
+		}
 
 		/*
 		 * Keep only the domains that hardware needs and Linux has no

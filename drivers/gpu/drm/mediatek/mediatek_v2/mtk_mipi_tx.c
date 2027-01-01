@@ -3914,7 +3914,7 @@ struct platform_driver mtk_mipi_tx_driver = {
 	.remove = mtk_mipi_tx_remove,
 	.driver = {
 
-			.name = "mediatek-mipi-tx",
+			.name = "mediatek-mipi-tx-v2",
 			.of_match_table = mtk_mipi_tx_match,
 		},
 };

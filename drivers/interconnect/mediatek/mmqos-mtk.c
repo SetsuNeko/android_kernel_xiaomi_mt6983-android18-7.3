@@ -618,9 +618,14 @@ int mtk_mmqos_probe(struct platform_device *pdev)
 			else
 				pr_notice("comm(%d) pdev is null\n",
 					  MASK_8(node->id));
+			/*
+			 * Do NOT use devm_regulator_get(comm_node->comm_dev, ...):
+			 * attaching devres to comm_dev before mtk-smi-common probes
+			 * triggers "Resources present before probing" (-EBUSY) in 7.3!
+			 */
 			comm_node->comm_reg =
-				devm_regulator_get(comm_node->comm_dev,
-						   "dvfsrc-vcore");
+				regulator_get(comm_node->comm_dev,
+					      "dvfsrc-vcore");
 			if (IS_ERR_OR_NULL(comm_node->comm_reg)) {
 				pr_notice("get common(%d) reg fail\n",
 				  MASK_8(node->id));

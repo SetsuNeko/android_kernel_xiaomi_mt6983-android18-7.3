@@ -6469,10 +6469,8 @@ void mtk_drm_crtc_init_para(struct drm_crtc *crtc)
 		mtk_ddp_comp_io_cmd(comp, NULL,
 			DSI_SET_CRTC_AVAIL_MODES, mtk_crtc);
 		mtk_ddp_comp_io_cmd(comp, NULL, SET_MMCLK_BY_DATARATE, &en);
-		/*need enable hrt_bw for pan display*/
-		if (mtk_drm_helper_get_opt(priv->helper_opt,
-				MTK_DRM_OPT_MMQOS_SUPPORT))
-			mtk_drm_pan_disp_set_hrt_bw(crtc, __func__);
+		/* ag-r34: keep hrt_bw skipped during bringup */
+		pr_info("ag-r34: skipping mtk_drm_pan_disp_set_hrt_bw\n");
 	} else {
 		mtk_crtc->avail_modes_num = 0;
 		mtk_crtc->avail_modes = NULL;
@@ -6589,11 +6587,9 @@ void mtk_drm_crtc_first_enable(struct drm_crtc *crtc)
 
 	mtk_drm_crtc_init_para(crtc);
 
-	/*0.Attempt to get white point information once*/
-	output_comp = mtk_ddp_comp_request_output(mtk_crtc);
-	if (output_comp)
-		mtk_ddp_comp_io_cmd(output_comp, NULL, MI_GET_WP_INFO,
-				&en);
+	/*0. ag-r31: skip MI_GET_WP_INFO before top_clk/ddp prepare */
+	(void)output_comp;
+	(void)en;
 
 	if (mtk_crtc->enabled) {
 		DDPINFO("crtc%d skip %s\n", crtc_id, __func__);
@@ -6644,14 +6640,8 @@ void mtk_drm_crtc_first_enable(struct drm_crtc *crtc)
 	/* 8. set CRTC SW status */
 	mtk_crtc_set_status(crtc, true);
 
-	/* 9. power off mtcmos*/
-	/* Because of align lk hw power status,
-	 * we power on mtcmos at the beginning of the display initialization.
-	 * We power off mtcmos at the end of the display initialization.
-	 * Here we only decrease ref count, the power will hold on.
-	 */
-	if (disp_helper_get_stage() == DISP_HELPER_STAGE_NORMAL)
-		mtk_drm_top_clk_disable_unprepare(crtc->dev);
+	/* 9. ag-r34: keep top clk on during LK->kernel handoff */
+	pr_info("ag-r34: skipping mtk_drm_top_clk_disable_unprepare in first_enable\n");
 }
 
 void mtk_drm_crtc_disable(struct drm_crtc *crtc, bool need_wait)

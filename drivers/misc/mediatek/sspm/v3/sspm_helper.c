@@ -33,6 +33,10 @@
 #include "sspm_sysfs.h"
 #include "sspm_reservedmem.h"
 #include "sspm_timesync.h"
+#if IS_ENABLED(CONFIG_MTK_TINYSYS_SCMI)
+#include <linux/scmi_protocol.h>
+#include "tinysys-scmi.h"
+#endif
 
 struct sspm_regs sspmreg;
 struct platform_device *sspm_pdev;
@@ -62,7 +66,7 @@ unsigned int is_sspm_ready(void)
 		return 0;
 }
 
-static int __init sspm_module_init(void)
+static int sspm_module_init(void)
 {
 	if (atomic_inc_return(&sspm_inited) != 1)
 		return 0;
@@ -117,12 +121,21 @@ error:
 	return -1;
 }
 
-static int __init sspm_device_probe(struct platform_device *pdev)
+static int sspm_device_probe(struct platform_device *pdev)
 {
 	struct resource *res;
 	struct device *dev = &pdev->dev;
 	unsigned int fake_sspm;
 	int ret;
+
+#if SSPM_PLT_SERV_SUPPORT && IS_ENABLED(CONFIG_MTK_TINYSYS_SCMI)
+	{
+		struct scmi_tinysys_info_st *tinfo = get_scmi_tinysys_info();
+
+		if (!tinfo || !tinfo->sdev || !tinfo->ph)
+			return -EPROBE_DEFER;
+	}
+#endif
 
 	if (atomic_inc_return(&sspm_dev_inited) != 1)
 		return -1;

@@ -25,9 +25,9 @@ else ifeq ($(MTK_PLATFORM),mt6853)
 subdir-ccflags-y += -DCONFIG_GPU_MT6853
 endif
 
+obj-$(CONFIG_MTK_GPU_SUPPORT) += gpueb/
 obj-$(CONFIG_MTK_GPU_SUPPORT) += ged/
 obj-$(CONFIG_MTK_GPU_SUPPORT) += hal/
 obj-$(CONFIG_MTK_GPU_SUPPORT) += gpufreq/
 obj-$(CONFIG_MTK_GPU_SUPPORT) += gpu_bm/
-obj-$(CONFIG_MTK_GPU_SUPPORT)+= gpueb/
 obj-$(CONFIG_MTK_GPU_SUPPORT) += mali-valhall/

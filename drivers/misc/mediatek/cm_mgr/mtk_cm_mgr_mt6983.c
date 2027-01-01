@@ -42,6 +42,8 @@
 #include "mtk_cm_mgr_mt6983.h"
 #include "mtk_cm_mgr_common.h"
 #if IS_ENABLED(CONFIG_MTK_CM_IPI)
+#include <linux/scmi_protocol.h>
+#include <tinysys-scmi.h>
 #include "mtk_cm_ipi.h"
 #endif /* CONFIG_MTK_CM_IPI */
 
@@ -403,6 +405,15 @@ static int platform_cm_mgr_probe(struct platform_device *pdev)
 	int i;
 #endif /* CONFIG_MTK_DVFSRC */
 	struct icc_path *bw_path;
+
+#if IS_ENABLED(CONFIG_MTK_CM_IPI)
+	{
+		struct scmi_tinysys_info_st *tinfo = get_scmi_tinysys_info();
+
+		if (!tinfo || !tinfo->sdev)
+			return -EPROBE_DEFER;
+	}
+#endif
 
 	spin_lock_init(&cm_mgr_lock);
 	ret = cm_mgr_common_init();

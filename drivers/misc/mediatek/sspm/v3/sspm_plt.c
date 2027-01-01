@@ -61,6 +61,9 @@ static ssize_t sspm_alive_show(struct device *kobj,
 	int ret;
 	struct scmi_tinysys_info_st *tinfo = get_scmi_tinysys_info();
 
+	if (!tinfo || !tinfo->ph)
+		return snprintf(buf, PAGE_SIZE, "NotReady\n");
+
 	msg_data.cmd = 0xDEAD;
 
 	ret = scmi_tinysys_common_set(tinfo->ph, scmi_plt_id,
@@ -70,7 +73,7 @@ static ssize_t sspm_alive_show(struct device *kobj,
 }
 DEVICE_ATTR_RO(sspm_alive);
 
-int __init sspm_plt_init(void)
+int sspm_plt_init(void)
 {
 	phys_addr_t phys_addr, virt_addr, mem_sz;
 	struct plt_msg_s msg_data;
@@ -83,6 +86,11 @@ int __init sspm_plt_init(void)
 #endif
 	unsigned int *mark;
 	unsigned char *b;
+
+	if (!tinfo || !tinfo->sdev || !tinfo->ph) {
+		pr_err("SSPM: scmi tinysys not ready\n");
+		goto error;
+	}
 
 	ret = sspm_sysfs_create_file(&dev_attr_sspm_alive);
 	if (unlikely(ret != 0))

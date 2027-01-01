@@ -1210,6 +1210,8 @@ static int mml_sys_init(struct platform_device *pdev, struct mml_sys *sys,
 		}
 	}
 
+	sys->comp_cnt = comp_cnt;
+
 	ret = component_add(dev, comp_ops);
 	if (ret) {
 		dev_err(dev, "failed to add mmlsys comp-%d: %d\n", 0, ret);
@@ -1223,7 +1225,6 @@ static int mml_sys_init(struct platform_device *pdev, struct mml_sys *sys,
 			goto err_comp_add;
 		}
 	}
-	sys->comp_cnt = comp_cnt;
 
 	/* add mmlsys component to match ddp master. */
 	/* unlike to mml, to ddp register all components in one binding. */
@@ -1250,8 +1251,9 @@ err_comp_add:
 static struct mml_sys *dbg_probed_components[2];
 static int dbg_probed_count;
 
-struct mml_sys *mml_sys_create(struct platform_device *pdev,
-			       const struct component_ops *comp_ops)
+struct mml_sys *mml_sys_create_out(struct platform_device *pdev,
+				   const struct component_ops *comp_ops,
+				   struct mml_sys **out_sys)
 {
 	struct device *dev = &pdev->dev;
 	struct mml_sys *sys;
@@ -1261,8 +1263,13 @@ struct mml_sys *mml_sys_create(struct platform_device *pdev,
 	if (!sys)
 		return ERR_PTR(-ENOMEM);
 
+	if (out_sys)
+		*out_sys = sys;
+
 	ret = mml_sys_init(pdev, sys, comp_ops);
 	if (ret) {
+		if (out_sys)
+			*out_sys = NULL;
 		dev_err(dev, "failed to init mml sys: %d\n", ret);
 		devm_kfree(dev, sys);
 		return ERR_PTR(ret);
@@ -1270,6 +1277,12 @@ struct mml_sys *mml_sys_create(struct platform_device *pdev,
 
 	dbg_probed_components[dbg_probed_count++] = sys;
 	return sys;
+}
+
+struct mml_sys *mml_sys_create(struct platform_device *pdev,
+			       const struct component_ops *comp_ops)
+{
+	return mml_sys_create_out(pdev, comp_ops, NULL);
 }
 
 void mml_sys_destroy(struct platform_device *pdev, struct mml_sys *sys,

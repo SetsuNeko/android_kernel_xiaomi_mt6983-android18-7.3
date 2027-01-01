@@ -13,6 +13,7 @@
 #include <linux/module.h>
 #include <linux/slab.h>
 #include <linux/uaccess.h>
+#include <linux/string.h>
 #include <tee_client_api.h>
 #include <tee_drv.h>
 #include <asm/cacheflush.h>
@@ -338,6 +339,18 @@ static int tee_ioctl_open_session(struct tee_context *ctx,
 		return -EINVAL;
 
 	IMSG_PRINTK("[%s][%d] TEEI open session START\n", __func__, __LINE__);
+
+	{
+		static const u8 ag_ese_ta_uuid[16] = {
+			0xfc, 0x32, 0xe4, 0xda, 0x17, 0xd3, 0x42, 0x44,
+			0x9b, 0x01, 0xc9, 0x92, 0xd5, 0x6d, 0x71, 0xbf
+		};
+
+		if (memcmp(arg.uuid, ag_ese_ta_uuid, sizeof(ag_ese_ta_uuid)) == 0) {
+			pr_warn("ag-fix: block eSE TEE TA open_session (hangs SoC; use p73 SPI path)\n");
+			return -ENODEV;
+		}
+	}
 
 	if (arg.num_params) {
 		params = kcalloc(arg.num_params, sizeof(struct tee_param),

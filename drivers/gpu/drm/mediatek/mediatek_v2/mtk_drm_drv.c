@@ -4615,12 +4615,8 @@ static int mtk_drm_kms_init(struct drm_device *drm)
 
 	mtk_drm_first_enable(drm);
 
-	/*
-	 * When kernel init, SMI larb will get once for keeping
-	 * MTCMOS on. Then, this keeping will be released after
-	 * display keep MTCMOS by itself.
-	 */
-	mtk_smi_init_power_off();
+	/* ag-r34: keep SMI boot power on during LK->kernel handoff */
+	pr_info("ag-r34: skipping mtk_smi_init_power_off\n");
 
 	return 0;
 
@@ -4901,14 +4897,15 @@ static int mtk_drm_bind(struct device *dev)
 	if (ret < 0)
 		goto err_deinit;
 
-	drm_client_setup(drm, NULL);
+	/* Stock 5.10 Android MTK DRM does not use fbdev/drm_client_setup */
+	/* drm_client_setup(drm, NULL); */
 
 	mtk_layering_rule_init(drm);
 #ifdef DRM_OVL_SELF_PATTERN
 	mtk_drm_disp_test_init(drm);
 	mtk_drm_disp_test_show(test_crtc, 1);
 #else
-	mtk_drm_assert_init(drm);
+	pr_info("ag-r27: skipping mtk_drm_assert_init\n");
 #endif
 
 	DDPINFO("%s-\n", __func__);

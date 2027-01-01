@@ -47,6 +47,7 @@ static irqreturn_t kbase_job_irq_handler(int irq, void *data)
 	unsigned long flags;
 	struct kbase_device *kbdev = kbase_untag(data);
 	u32 val;
+
 #if IS_ENABLED(CONFIG_MALI_MTK_IRQ_DEBUG) && IS_ENABLED(CONFIG_MALI_CSF_SUPPORT)
 	u32 csg_interrupts;
 	s64 diff_us;
@@ -136,6 +137,7 @@ static irqreturn_t kbase_mmu_irq_handler(int irq, void *data)
 	struct kbase_device *kbdev = kbase_untag(data);
 	u32 val;
 
+
 	spin_lock_irqsave(&kbdev->hwaccess_lock, flags);
 
 	if (!kbdev->pm.backend.gpu_powered) {
@@ -174,6 +176,7 @@ static irqreturn_t kbase_gpu_irq_handler(int irq, void *data)
 	unsigned long flags;
 	struct kbase_device *kbdev = kbase_untag(data);
 	u32 val;
+
 
 	spin_lock_irqsave(&kbdev->hwaccess_lock, flags);
 
