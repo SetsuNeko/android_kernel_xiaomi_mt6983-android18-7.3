@@ -26,8 +26,6 @@
 
 static DEFINE_MUTEX(adsp_wakelock_lock);
 
-#define DSP_CAP_DEBUG 1
-
 #define IPIMSG_SHARE_MEM (1024)
 #define DSP_IRQ_LOOP_COUNT (3)
 static int adsp_wakelock_count;

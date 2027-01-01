@@ -142,6 +142,26 @@ int mtk_scp_ipi_send(int task_scene, int data_type, int ack_type,
 	memset((void *)&ipi_msg, 0, sizeof(struct ipi_msg_t));
 
 	if (!is_audio_task_dsp_ready(task_scene)) {
+#if IS_ENABLED(CONFIG_MTK_AUDIODSP_SUPPORT)
+		/*
+		 * daumier: the target ADSP core can be auto-suspended while idle
+		 * (e.g. core1 is suspended until the first capture stream is
+		 * opened, but the AFE capture hw_params already sends PCM_HWPARAM
+		 * to the capture task).  Register/deregister the task feature to
+		 * resume the core so the message is not dropped.
+		 */
+		int task_id = get_dspdaiid_by_dspscene(task_scene);
+		int feature_id = (task_id >= 0) ?
+			get_featureid_by_dsp_daiid(task_id) : -1;
+
+		if (feature_id >= 0) {
+			mtk_dsp_register_feature(feature_id);
+			mtk_dsp_deregister_feature(feature_id);
+		}
+#endif
+	}
+
+	if (!is_audio_task_dsp_ready(task_scene)) {
 		pr_info("%s(), is_adsp_ready send false\n", __func__);
 		return -1;
 	}
