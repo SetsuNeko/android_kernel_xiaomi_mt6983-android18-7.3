@@ -126,7 +126,4 @@
 /* GPUEB */
 #define MTK_SIP_KERNEL_GPUEB_CONTROL	MTK_SIP_SMC_CMD(0x530)
 
-/* CONNSYS BT (from vendor 5.10 mtk_sip_svc_vendor.h; ABI id) */
-#define MTK_SIP_KERNEL_BT_CONTROL	MTK_SIP_SMC_CMD(0x536)
-
 #endif

@@ -605,12 +605,6 @@ static void mtk_dsp_ul_handler(struct mtk_base_dsp *dsp,
 	unsigned long flags;
 	spinlock_t *ringbuf_lock = &dsp->dsp_mem[id].ringbuf_lock;
 
-	if (id == AUDIO_TASK_CAPTURE_UL1_ID)
-		pr_info("%s: cap UL handler substream %p state %d msg %p\n",
-			__func__, dsp_mem->substream,
-			dsp_mem->substream ? dsp_mem->substream->runtime->status->state : -1,
-			ipi_msg);
-
 	if (!dsp->dsp_mem[id].substream) {
 		pr_info("%s substream NULL\n", __func__);
 		return;
@@ -660,12 +654,6 @@ static void mtk_dsp_ul_handler(struct mtk_base_dsp *dsp,
 	sync_ringbuf_writeidx(&dsp_mem->ring_buf,
 			      &dsp_mem->adsp_buf.aud_buffer.buf_bridge);
 	spin_unlock_irqrestore(ringbuf_lock, flags);
-	if (id == AUDIO_TASK_CAPTURE_UL1_ID)
-		pr_info("%s: cap UL after sync w %p r %p count %d len %u work_pWrite %p\n",
-			__func__, dsp_mem->ring_buf.pWrite,
-			dsp_mem->ring_buf.pRead, dsp_mem->ring_buf.datacount,
-			dsp_mem->ring_buf.bufLen,
-			dsp_mem->adsp_work_buf.aud_buffer.buf_bridge.pWrite);
 
 #ifdef DEBUG_VERBOSE
 	dump_rbuf_s(__func__, &dsp_mem->ring_buf);
@@ -755,9 +743,6 @@ static int mtk_dsp_pcm_open(struct snd_soc_component *component,
 	ret = mtk_scp_ipi_send(get_dspscene_by_dspdaiid(id), AUDIO_IPI_MSG_ONLY,
 			       AUDIO_IPI_MSG_NEED_ACK, AUDIO_DSP_TASK_OPEN,
 			       0, 0, NULL);
-	if (id == AUDIO_TASK_CAPTURE_UL1_ID)
-		pr_info("%s: cap OPEN ipi ret %d feature %d\n",
-			__func__, ret, dsp_feature_id);
 	if (ret < 0) {
 		pr_info("%s() ret[%d]\n", __func__, ret);
 		mtk_dsp_deregister_feature(dsp_feature_id);
@@ -931,16 +916,6 @@ static int mtk_dsp_pcm_hw_params(struct snd_soc_component *component,
 			 sizeof(dsp->dsp_mem[id].msg_atod_share_buf.phy_addr),
 			 0,
 			 (char *)&dsp->dsp_mem[id].msg_atod_share_buf.phy_addr);
-	if (id == AUDIO_TASK_CAPTURE_UL1_ID)
-		pr_info("%s: cap HWPARAM ret %d ring[%p len %u] atod[va %p phy %llx] dtoa[va %p phy %llx] dma_area %p\n",
-			__func__, ret,
-			dsp->dsp_mem[id].ring_buf.pBufBase,
-			dsp->dsp_mem[id].ring_buf.bufLen,
-			(void *)dsp->dsp_mem[id].msg_atod_share_buf.va_addr,
-			dsp->dsp_mem[id].msg_atod_share_buf.phy_addr,
-			(void *)dsp->dsp_mem[id].msg_dtoa_share_buf.va_addr,
-			dsp->dsp_mem[id].msg_dtoa_share_buf.phy_addr,
-			substream->dma_buffer.area);
 
 	return ret;
 
@@ -1037,8 +1012,6 @@ static int mtk_dsp_pcm_hw_prepare(struct snd_soc_component *component,
 			 sizeof(dsp->dsp_mem[id].msg_atod_share_buf.phy_addr),
 			 0,
 			 (char *)&dsp->dsp_mem[id].msg_atod_share_buf.phy_addr);
-	if (id == AUDIO_TASK_CAPTURE_UL1_ID)
-		pr_info("%s: cap PREPARE ret %d\n", __func__, ret);
 	return ret;
 }
 
@@ -1061,8 +1034,6 @@ static int mtk_dsp_start(struct snd_pcm_substream *substream,
 	ret = mtk_scp_ipi_send(get_dspscene_by_dspdaiid(id), AUDIO_IPI_MSG_ONLY,
 			       AUDIO_IPI_MSG_DIRECT_SEND, AUDIO_DSP_TASK_START,
 			       1, 0, NULL);
-	if (id == AUDIO_TASK_CAPTURE_UL1_ID)
-		pr_info("%s: cap START ret %d\n", __func__, ret);
 	return ret;
 }
 

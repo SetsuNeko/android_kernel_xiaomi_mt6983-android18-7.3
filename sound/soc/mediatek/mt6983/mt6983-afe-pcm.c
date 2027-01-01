@@ -149,16 +149,7 @@ int mt6983_fe_trigger(struct snd_pcm_substream *substream, int cmd,
 
 	switch (cmd) {
 	case SNDRV_PCM_TRIGGER_START:
-		/*
-		 * daumier: for capture streams always let the AP enable the AFE
-		 * memif.  When use_adsp_share_mem=1 (adsp_capture_sharemem_scenario
-		 * On) the stock code expects the ADSP capture task to enable the
-		 * UL memif, but the task never does, so the AFE UL1 buffer stays
-		 * empty and DSP capture has no input data.  Keeping the capture
-		 * memif owned by the AP makes AFE UL1 actually capture.
-		 */
-		if (is_afe_need_triggered(memif) ||
-		    substream->stream == SNDRV_PCM_STREAM_CAPTURE) {
+		if (is_afe_need_triggered(memif)) {
 			ret = mtk_memif_set_enable(afe, id);
 			if (ret) {
 				dev_err(afe->dev,
@@ -212,8 +203,7 @@ int mt6983_fe_trigger(struct snd_pcm_substream *substream, int cmd,
 			}
 		}
 
-		if (is_afe_need_triggered(memif) ||
-		    substream->stream == SNDRV_PCM_STREAM_CAPTURE) {
+		if (is_afe_need_triggered(memif)) {
 			ret = mtk_memif_set_disable(afe, id);
 			if (ret) {
 				dev_err(afe->dev,

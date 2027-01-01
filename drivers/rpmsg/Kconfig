@@ -90,12 +90,3 @@ config RPMSG_MTK
 	help
 	  Say y here to enable support communication channels to remote
 	  processors in MediaTek platforms.
-
-config RPMSG_MTK_CCD
-	tristate "MediaTek CCD rpmsg driver"
-	select RPMSG
-	help
-	  Say y here to enable support communication channels to remote
-	  processors in MediaTek platforms. This uses MTK ccd driver to
-	  communicate with Camera Control Daemon base on rpmsg framework. It
-	  provide channels, endpoints creation and send operations.

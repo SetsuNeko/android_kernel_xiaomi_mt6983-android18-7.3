@@ -1175,14 +1175,6 @@ int adsp_task_init(int task_id, struct mtk_base_dsp *dsp)
 		pr_info("%s(), task [%d]send ipi fail\n",
 			__func__, task_id);
 	}
-	if (task_id == AUDIO_TASK_CAPTURE_UL1_ID)
-		pr_info("%s: cap task init done ret %d atod[va %p phy %llx] dtoa[va %p phy %llx] scene %d\n",
-			__func__, ret,
-			(void *)dsp->dsp_mem[task_id].msg_atod_share_buf.va_addr,
-			dsp->dsp_mem[task_id].msg_atod_share_buf.phy_addr,
-			(void *)dsp->dsp_mem[task_id].msg_dtoa_share_buf.va_addr,
-			dsp->dsp_mem[task_id].msg_dtoa_share_buf.phy_addr,
-			get_dspscene_by_dspdaiid(task_id));
 	return 0;
 }
 

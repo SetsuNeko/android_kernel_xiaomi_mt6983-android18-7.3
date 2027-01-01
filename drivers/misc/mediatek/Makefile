@@ -59,24 +59,3 @@ obj-$(CONFIG_MTK_CONN_MD) += conn_md/
 # Audio DSP / IPI
 obj-$(CONFIG_MTK_AUDIODSP_SUPPORT) += adsp/
 obj-$(CONFIG_MTK_AUDIO_IPI) += audio_ipi/
-
-# Camera stack (ported from xaga-7.3 / MTK BSP)
-obj-$(CONFIG_MTK_CAMERA_ISP_SUPPORT) += cameraisp/
-obj-$(CONFIG_MTK_CAMERA_MEM_SUPPORT) += camera_mem/
-obj-$(CONFIG_MTK_CAM_TIMESYNC) += cam_timesync/
-obj-$(CONFIG_MTK_V4L2_LENS) += lens/
-obj-$(CONFIG_MTK_LENS)      += lens/
-obj-$(CONFIG_MTK_FLASHLIGHT) += flashlight/
-obj-$(CONFIG_MTK_V4L2_FLASHLIGHT) += flashlight/v4l2/
-obj-$(CONFIG_MTK_IMGSENSOR) += imgsensor/src/
-obj-$(CONFIG_MTK_V4L2_IMGSENSOR) += imgsensor/src-v4l2/
-obj-$(CONFIG_MTK_CAM_CAL) += cam_cal/
-obj-$(CONFIG_MTK_CCU) += ccu/src/
-obj-$(CONFIG_MI_CAMLOG) += cam_log/
-
-# Xiaomi BSP camera ABI shared across daumier cam_cal/imgsensor layouts
-subdir-ccflags-y += -D__XIAOMI_CAMERA__
-
-ifeq ($(PRODUCT_NAME),daumier)
-subdir-ccflags-y += -DDAUMIER_CAM
-endif
