@@ -34,7 +34,7 @@ ifeq ($(CONFIG_MTK_QOS_SUPPORT), y)
 ccflags-y += -I$(srctree)/drivers/devfreq/
 endif
 
-ifeq ($(CONFIG_MTK_SECURITY_SW_SUPPORT), y)
+ifneq ($(filter y m,$(CONFIG_MTK_SECURITY_SW_SUPPORT)),)
 ifeq ($(CONFIG_CUSTOM_SEC_AUTH_SUPPORT), y)
 clean-files += $(CCCI_CUSTOM_DRIVER_DIR)/cust_auth.o
 else
@@ -43,14 +43,14 @@ endif
 endif
 
 
-ifeq ($(CONFIG_MTK_SECURITY_SW_SUPPORT), y)
+ifneq ($(filter y m,$(CONFIG_MTK_SECURITY_SW_SUPPORT)),)
 ifeq ($(CONFIG_CUSTOM_SEC_AUTH_SUPPORT), y)
 CCCI_CUSTOM_DRIVER_DIR := $(MTK_PATH_CUSTOM)/$(call lc,$(MTK_PROJECT))/kernel/ccci
 ccci_plat-y += $(CCCI_CUSTOM_DRIVER_DIR)/cust_auth.o
 endif
 endif
 
-ifeq ($(CONFIG_MTK_SECURITY_SW_SUPPORT), y)
+ifneq ($(filter y m,$(CONFIG_MTK_SECURITY_SW_SUPPORT)),)
 ccflags-y  += -DENABLE_MD_IMG_SECURITY_FEATURE
 endif
 ifeq ($(CONFIG_MTK_SEC_MODEM_NVRAM_ANTI_CLONE), y)

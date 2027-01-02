@@ -2,10 +2,10 @@
 #HDCP crypto ca
 #
 
-ifeq ($(CONFIG_TRUSTONIC_TEE_SUPPORT),y)
+ifneq ($(filter y m,$(CONFIG_TRUSTONIC_TEE_SUPPORT)),)
 include $(srctree)/drivers/tee/gud/Makefile.include
 endif
-ifeq ($(CONFIG_MICROTRUST_TEE_SUPPORT),y)
+ifneq ($(filter y m,$(CONFIG_MICROTRUST_TEE_SUPPORT)),)
 include $(srctree)/drivers/tee/teei/Makefile.include
 endif
 

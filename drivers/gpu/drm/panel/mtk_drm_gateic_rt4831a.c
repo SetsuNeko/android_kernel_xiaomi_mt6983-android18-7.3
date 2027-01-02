@@ -3,7 +3,7 @@
  * Copyright (c) 2021 MediaTek Inc.
  */
 
-#ifdef CONFIG_LEDS_MTK_PWM
+#if IS_ENABLED(CONFIG_LEDS_MTK_PWM)
 #include <leds-mtk.h>
 #define CONFIG_LEDS_BRIGHTNESS_CHANGED
 #elif defined(CONFIG_LEDS_MTK_I2C)

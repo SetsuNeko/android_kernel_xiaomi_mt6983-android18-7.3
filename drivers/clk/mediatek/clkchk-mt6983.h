@@ -44,7 +44,7 @@ enum chk_sys_id {
 	chk_sys_num = 33,
 };
 
-#ifdef CONFIG_MTK_DVFSRC_HELPER
+#if defined(CONFIG_MTK_DVFSRC_HELPER) || defined(CONFIG_MTK_DVFSRC_HELPER_MODULE)
 extern int get_sw_req_vcore_opp(void);
 #endif
 

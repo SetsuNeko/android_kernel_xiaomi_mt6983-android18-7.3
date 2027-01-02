@@ -30,7 +30,7 @@ ifneq ($(CCCI_OBJ), n)
 ccflags-y += -I$(srctree)/drivers/misc/mediatek/ccci_util
 ccflags-y += -I$(srctree)/drivers/misc/mediatek/include/
 
-ifeq ($(CONFIG_MTK_SECURITY_SW_SUPPORT), y)
+ifneq ($(filter y m,$(CONFIG_MTK_SECURITY_SW_SUPPORT)),)
 # 7.3 MASP only ships asfv3 headers (the 5.10 asfv2 export dir is gone)
 ccflags-y += -I$(srctree)/drivers/misc/mediatek/masp/asfv3/inc
 ccflags-y += -DENABLE_MD_IMG_SECURITY_FEATURE

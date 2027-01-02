@@ -16,9 +16,11 @@ ccflags-y += -I$(srctree)/drivers/misc/mediatek/qos/
 ccflags-y += -I$(srctree)/drivers/gpu/mediatek/gpufreq/
 ccflags-y += -I$(srctree)/drivers/gpu/mediatek/
 
-ifeq ($(CONFIG_MTK_GPU_SUPPORT),y)
-ccflags-$(CONFIG_MTK_QOS_FRAMEWORK) += -DMTK_QOS_FRAMEWORK
+ifneq ($(filter y m,$(CONFIG_MTK_GPU_SUPPORT)),)
+ifneq ($(filter y m,$(CONFIG_MTK_QOS_FRAMEWORK)),)
+ccflags-y += -DMTK_QOS_FRAMEWORK
 $(info *GPU BM QoS 2.0 QOS Framework defined)
+endif
 endif
 
 ifneq ($(CONFIG_MTK_QOS_MT6893),)

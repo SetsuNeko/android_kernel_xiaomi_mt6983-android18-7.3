@@ -192,7 +192,7 @@ endif
 
 ccflags-y += -D WMT_DBG_SUPPORT=0
 
-ifeq ($(CONFIG_MTK_DEVAPC),y)
+ifneq ($(filter y m,$(CONFIG_MTK_DEVAPC)),)
     ccflags-y += -D WMT_DEVAPC_DBG_SUPPORT=1
 else
     ccflags-y += -D WMT_DEVAPC_DBG_SUPPORT=0

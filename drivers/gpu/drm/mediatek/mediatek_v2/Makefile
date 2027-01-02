@@ -64,11 +64,17 @@ mediatek-drm-y += mtk_dp_intf.o \
 	mtk_dp_hal.o \
 	mtk_dp_debug.o
 
-ifeq (yy, $(CONFIG_MTK_TEE_GP_SUPPORT)$(CONFIG_TRUSTONIC_TEE_SUPPORT))
-obj-y += ca/
+# GKI module split: TEE support is modular (=m). Keep HDCP/CA inside
+# mediatek-drm.ko instead of obj-y and accept y/m for the TEE options.
+ifneq ($(filter y m,$(CONFIG_MTK_TEE_GP_SUPPORT)),)
+ifneq ($(filter y m,$(CONFIG_TRUSTONIC_TEE_SUPPORT) $(CONFIG_MICROTRUST_TEE_SUPPORT)),)
+include $(srctree)/drivers/tee/gud/Makefile.include
+include $(srctree)/drivers/tee/teei/Makefile.include
 ccflags-y += -DDPTX_HDCP_ENABLE
-obj-y += mtk_dp_hdcp1x.o \
+mediatek-drm-y += ca/tlcDpHdcp.o \
+	mtk_dp_hdcp1x.o \
 	mtk_dp_hdcp2.o
+endif
 endif
 
 mediatek-drm-$(CONFIG_DRM_FBDEV_EMULATION) += mtk_drm_fbdev.o

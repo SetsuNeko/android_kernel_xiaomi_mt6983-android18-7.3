@@ -23,7 +23,7 @@ KO_CODE_PATH := $(src)
 ccflags-y = -I$(KO_CODE_PATH)/../../../gpu/arm/midgard/include
 subdir-ccflags-y += $(ccflags-y)
 
-ifeq ($(CONFIG_MALI_PROTECTED_MEMORY_ALLOCATOR), y)
+ifneq ($(filter y m,$(CONFIG_MALI_PROTECTED_MEMORY_ALLOCATOR)),)
 #obj-m := protected_memory_allocator.o
 obj-$(CONFIG_MALI_PROTECTED_MEMORY_ALLOCATOR) += mali_prot_alloc.o
 mali_prot_alloc-y := protected_memory_allocator.o

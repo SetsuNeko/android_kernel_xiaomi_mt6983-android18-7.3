@@ -23,7 +23,7 @@ KO_CODE_PATH := $(src)
 ccflags-y = -I$(KO_CODE_PATH)/../../../gpu/arm/midgard/include
 subdir-ccflags-y += $(ccflags-y)
 
-ifeq ($(CONFIG_MALI_MEMORY_GROUP_MANAGER), y)
+ifneq ($(filter y m,$(CONFIG_MALI_MEMORY_GROUP_MANAGER)),)
 #obj-m := memory_group_manager.o
 obj-$(CONFIG_MALI_MEMORY_GROUP_MANAGER) += mali_mgm.o
 mali_mgm-y := memory_group_manager.o

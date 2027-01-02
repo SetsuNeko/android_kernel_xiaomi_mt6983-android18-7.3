@@ -38,7 +38,7 @@ config DMA_SHARED_BUFFER_TEST_EXPORTER
 	    - dma-buf-test-exporter.ko
 
 config MALI_MEMORY_GROUP_MANAGER
-	bool "Build Mali Memory Group Manager module"
+	tristate "Build Mali Memory Group Manager module"
 	depends on MALI_BASE_MODULES
 	default y
 	help
@@ -50,7 +50,7 @@ config MALI_MEMORY_GROUP_MANAGER
 	    - memory_group_manager.ko
 
 config MALI_PROTECTED_MEMORY_ALLOCATOR
-	bool "Build Mali Protected Memory Allocator module"
+	tristate "Build Mali Protected Memory Allocator module"
 	depends on MALI_BASE_MODULES
 	default y
 	help
@@ -61,4 +61,3 @@ config MALI_PROTECTED_MEMORY_ALLOCATOR
 
 	  Modules:
 	    - protected_memory_allocator.ko
-

@@ -175,12 +175,14 @@ void audio_ipi_late_setup(void)
 }
 EXPORT_SYMBOL_GPL(audio_ipi_late_setup);
 
+#ifndef MODULE
 static int __init audio_ipi_late_init(void)
 {
 	audio_ipi_late_setup();
 	return 0;
 }
 late_initcall_sync(audio_ipi_late_init);
+#endif
 
 /*
  * =============================================================================
@@ -457,6 +459,10 @@ static int audio_ctrl_event_receive(
 		}
 		break;
 	case ADSP_EVENT_READY:
+		/* GKI module split: late_initcall_sync() is compiled out for modules;
+		 * make sure queues/DMA/task info are ready as soon as ADSP boots.
+		 */
+		audio_ipi_late_setup();
 		for (dsp_id = 0; dsp_id < NUM_OPENDSP_TYPE; dsp_id++) {
 			if (is_audio_use_adsp(dsp_id))
 				audio_ipi_dma_init_dsp(dsp_id);

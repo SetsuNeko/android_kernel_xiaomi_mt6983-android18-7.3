@@ -440,7 +440,7 @@ else
     ccflags-y += -DBUILD_QA_DBG=0
 endif
 
-ifeq ($(CONFIG_MTK_COMBO_WIFI),y)
+ifneq ($(filter y m,$(CONFIG_MTK_COMBO_WIFI)),)
     ccflags-y += -DCFG_WPS_DISCONNECT=1
 endif
 

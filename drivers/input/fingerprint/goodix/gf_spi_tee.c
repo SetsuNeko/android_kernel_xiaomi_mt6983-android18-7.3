@@ -2254,7 +2254,7 @@ static int gf_probe(struct spi_device *spi)
 		goto err_freqbuff;
 	}
 #endif
-#if defined(CONFIG_GOODIX_G6_SENSOR) || defined(CONFIG_PRODUCT_DAUMIER_FP)
+#if IS_ENABLED(CONFIG_GOODIX_G6_SENSOR) || defined(CONFIG_PRODUCT_DAUMIER_FP)
 	gf_debug(ERR_LOG, "%s, try to set daumier vfp.\n", __func__);
 	status = regulator_set_voltage(buck, 3000000, 3000000);
 #else
@@ -2330,7 +2330,7 @@ static int gf_probe(struct spi_device *spi)
 	gf_debug(INFO_LOG, "%s rx_test chip id:0x%x 0x%x 0x%x 0x%x \n", __func__,
 	       rx_test[0], rx_test[1], rx_test[2], rx_test[3]);
 
-#if defined(CONFIG_GOODIX_G6_SENSOR) || defined(CONFIG_PRODUCT_DAUMIER_FP)
+#if IS_ENABLED(CONFIG_GOODIX_G6_SENSOR) || defined(CONFIG_PRODUCT_DAUMIER_FP)
 	if ((rx_test[0] != 0x12) || (rx_test[1] != 0x12)) {
 		gf_debug(ERR_LOG, "%s, fail to get chip id 0x1212, daumier.\n", __func__);
 #else
